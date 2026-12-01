@@ -1,0 +1,9 @@
+# Knockback FFA: todos contra todos con armas de retroceso.
+enabled: true
+name: "<gradient:#f7971e:#ffd200><bold>Knockback FFA</bold></gradient>"
+min-players: 2
+max-players: 16
+max-duration-seconds: 240
+kills-to-win: 10
+stick-knockback: 2
+rewards-enabled: true

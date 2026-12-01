@@ -1,0 +1,9 @@
+# Sumo: expulsar a los rivales de la plataforma.
+enabled: true
+name: "<gradient:#ff5f6d:#ffc371><bold>Sumo</bold></gradient>"
+min-players: 2
+max-players: 8
+max-duration-seconds: 180
+knockback-multiplier: 1.6
+ring-elimination-y-offset: 2
+rewards-enabled: true

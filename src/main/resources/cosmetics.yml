@@ -1,0 +1,11 @@
+# SourceGames - personalización visual
+
+bossbar:
+  # Colores: PINK, BLUE, RED, GREEN, YELLOW, PURPLE, WHITE
+  color: BLUE
+  # Estilos: SOLID, SEGMENTED_6, SEGMENTED_10, SEGMENTED_12, SEGMENTED_20
+  style: SOLID
+
+heads:
+  # Textura base64 de una cabeza personalizada para los menús. Vacío = cabeza del jugador.
+  custom-texture: ""

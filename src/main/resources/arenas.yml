@@ -1,0 +1,18 @@
+# ============================================================
+#  SourceGames — arenas
+#  Normalmente se gestionan desde /games admin. Este archivo es referencia.
+#  Ejemplo:
+#  arenas:
+#    sumo-1:
+#      game: SUMO
+#      world: world
+#      enabled: true
+#      min-players: 2
+#      max-players: 8
+#      lobby: { x: 0, y: 65, z: 0 }
+#      exit:  { x: 0, y: 65, z: 20 }
+#      spawns:
+#        - { x: 5, y: 65, z: 0 }
+#        - { x: -5, y: 65, z: 0 }
+#      bounds: { min: { x: -20, y: 50, z: -20 }, max: { x: 20, y: 100, z: 20 } }
+arenas: {}
