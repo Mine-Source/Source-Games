@@ -1,8 +1,0 @@
-# TNT Run: el suelo desaparece progresivamente.
-enabled: true
-name: "<gradient:#ff416c:#ff4b2b><bold>TNT Run</bold></gradient>"
-min-players: 2
-max-players: 16
-max-duration-seconds: 240
-break-delay-ticks: 10
-rewards-enabled: true
