@@ -1,0 +1,36 @@
+# ============================================================
+#  SourceGames — recompensas
+#  Tipos: money (Vault), item, command (consola), points (GamePoints)
+#  Usa {player} para el nombre del jugador en comandos.
+# ============================================================
+
+participation:
+  money: 25
+  points: 1
+
+positions:
+  1:
+    money: 500
+    points: 10
+    items:
+      - material: DIAMOND
+        amount: 2
+    commands: []
+  2:
+    money: 250
+    points: 6
+    items:
+      - material: GOLD_INGOT
+        amount: 4
+    commands: []
+  3:
+    money: 100
+    points: 3
+    items: []
+    commands: []
+
+random-bonus:
+  enabled: false
+  chance: 0.10
+  commands:
+    - "give {player} minecraft:emerald 1"

@@ -1,0 +1,88 @@
+# ============================================================
+#  SourceGames — menús (GUI)
+#  icon: material (ej. DIAMOND_SWORD), head: <nombre-jugador> o texture:<base64>
+#  Los iconos de cabeza usan la clase PlayerHead de Paper.
+# ============================================================
+
+main:
+  title: "<gradient:#ff8a00:#ffd000><bold>SourceGames</bold></gradient>"
+  rows: 3
+  items:
+    event:
+      slot: 11
+      icon: NETHER_STAR
+      name: "<gradient:#00d2ff:#3a7bd5><bold>Evento activo</bold></gradient>"
+      lore:
+        - "<gray>Minijuego: <white><game>"
+        - "<gray>Estado: <white><state>"
+        - "<gray>Participantes: <white><count>/<max>"
+        - "<gray>Tiempo restante: <white><seconds>s"
+    join:
+      slot: 13
+      icon: EMERALD
+      name: "<green><bold>Unirse</bold></green>"
+      lore: ["<gray>Clic para inscribirte"]
+    leave:
+      slot: 15
+      icon: REDSTONE
+      name: "<red><bold>Salir</bold></red>"
+      lore: ["<gray>Clic para salir de la inscripción"]
+    top:
+      slot: 21
+      icon: GOLD_INGOT
+      name: "<gold><bold>Rankings</bold></gold>"
+      lore: ["<gray>Mejores jugadores"]
+    profile:
+      slot: 23
+      head: "<player>"
+      name: "<aqua><bold>Mi perfil</bold></aqua>"
+      lore: ["<gray>Victorias, partidas y GamePoints"]
+
+admin:
+  title: "<dark_red><bold>Administración</bold></dark_red>"
+  rows: 4
+  items:
+    minigames:
+      slot: 10
+      icon: COMMAND_BLOCK
+      name: "<yellow><bold>Minijuegos</bold></yellow>"
+      lore: ["<gray>Activar o desactivar"]
+    arenas:
+      slot: 12
+      icon: MAP
+      name: "<aqua><bold>Arenas</bold></aqua>"
+      lore: ["<gray>Crear, editar y asignar"]
+    start:
+      slot: 14
+      icon: LIME_DYE
+      name: "<green><bold>Iniciar evento</bold></green>"
+      lore: ["<gray>Forzar un evento ahora"]
+    cancel:
+      slot: 16
+      icon: BARRIER
+      name: "<red><bold>Cancelar evento</bold></red>"
+      lore: ["<gray>Detener el evento actual"]
+    stats:
+      slot: 28
+      icon: BOOK
+      name: "<light_purple><bold>Estadísticas</bold></light_purple>"
+      lore: ["<gray>Consultar datos globales"]
+    rewards:
+      slot: 30
+      icon: CHEST
+      name: "<gold><bold>Recompensas</bold></gold>"
+      lore: ["<gray>Editar premios"]
+    sounds:
+      slot: 32
+      icon: NOTE_BLOCK
+      name: "<blue><bold>Sonidos</bold></blue>"
+      lore: ["<gray>Probar y ajustar sonidos"]
+    visuals:
+      slot: 34
+      icon: PAINTING
+      name: "<light_purple><bold>Visuales</bold></light_purple>"
+      lore: ["<gray>Gradientes, iconos y cabezas"]
+
+filler:
+  icon: GRAY_STAINED_GLASS_PANE
+  name: " "

@@ -1,0 +1,9 @@
+# Spleef: destruir bloques para hacer caer a los rivales.
+enabled: true
+name: "<gradient:#8e2de2:#4a00e0><bold>Spleef</bold></gradient>"
+min-players: 2
+max-players: 12
+max-duration-seconds: 240
+break-delay-ticks: 8
+block-material: SNOW_BLOCK
+rewards-enabled: true
