@@ -1,9 +1,0 @@
-# Dropper: atravesar obstáculos durante la caída.
-enabled: true
-name: "<gradient:#00c6ff:#0072ff><bold>Dropper</bold></gradient>"
-min-players: 1
-max-players: 10
-max-duration-seconds: 240
-fall-start-y: 120
-landing-y: 60
-rewards-enabled: true
