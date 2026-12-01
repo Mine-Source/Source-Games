@@ -1,8 +1,0 @@
-# Parkour Race: carrera de obstáculos con cronómetro.
-enabled: true
-name: "<gradient:#11998e:#38ef7d><bold>Parkour Race</bold></gradient>"
-min-players: 1
-max-players: 12
-max-duration-seconds: 300
-checkpoints-required: true
-rewards-enabled: true
