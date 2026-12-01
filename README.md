@@ -78,7 +78,6 @@ Si cambiás un archivo a mano, usá **Panel → Recargar**, o reiniciá el servi
 ## Personalización (`cosmetics.yml`)
 
 - `bossbar.color` y `bossbar.style`: color y forma de la barra del evento (ver comentarios del archivo).
-- `heads.custom-texture`: textura base64 para las cabezas de los menús. Vacío = cabeza del jugador.
 
 Los mensajes están en `messages.yml` (MiniMessage: colores, degradados, negrita, etc.). Los sonidos en `sounds.yml` (identificador, volumen, tono y activación). El menú de jugador en `menu.yml`.
 

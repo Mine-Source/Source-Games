@@ -1,0 +1,8 @@
+# Boxing: combate por golpes con tiempo limitado.
+enabled: true
+name: "<gradient:#f85032:#e73827><bold>Boxing</bold></gradient>"
+min-players: 2
+max-players: 2
+max-duration-seconds: 120
+hits-to-win: 100
+rewards-enabled: true
