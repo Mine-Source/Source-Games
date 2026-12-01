@@ -46,15 +46,15 @@ jobs:
           files: target/SourceGames-*.jar
           generate_release_notes: true
 
-      - name: Crear release automático desde main
+      - name: Recrear release automático desde main
         if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v${{ steps.version.outputs.version }}
         run: |
+          # Borra el release y la etiqueta anteriores (si existen) y crea uno nuevo.
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "El release $TAG ya existe. Subí la versión en pom.xml para publicar uno nuevo."
-            exit 0
+            gh release delete "$TAG" --yes --cleanup-tag
           fi
           gh release create "$TAG" target/SourceGames-*.jar \
             --title "SourceGames $TAG" \
