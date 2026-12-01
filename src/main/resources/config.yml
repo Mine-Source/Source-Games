@@ -1,0 +1,43 @@
+# ============================================================
+#  SourceGames — configuración general
+# ============================================================
+
+# Idioma de mensajes (carga messages.yml; reservado para traducciones futuras).
+language: es
+
+events:
+  # Activa o desactiva la programación automática de eventos.
+  enabled: true
+  # Intervalo entre eventos en minutos (mínimo y máximo, se elige al azar).
+  interval-min-minutes: 15
+  interval-max-minutes: 30
+  # Tiempo de inscripción en segundos.
+  signup-seconds: 45
+  # Cuenta regresiva antes de iniciar (segundos).
+  countdown-seconds: 5
+  # Duración máxima de una partida en segundos. Al superarla se cancela.
+  max-duration-seconds: 300
+  # Jugadores mínimos y máximos globales por evento (cada minijuego puede limitar más).
+  min-players: 2
+  max-players: 32
+  # Mundos donde se puede programar eventos automáticos.
+  allowed-worlds: []   # vacío = cualquiera con arenas configuradas
+
+rewards:
+  # Multiplicador global aplicado a las recompensas de rewards.yml.
+  multiplier: 1.0
+
+stats:
+  # Ruta del archivo SQLite dentro de la carpeta del plugin.
+  database-file: stats.db
+  # Guardar estadísticas de forma asíncrona.
+  async: true
+
+# Si una partida se interrumpe (reinicio), intentar restaurar jugadores al arrancar.
+session-recovery: true
+
+# Mostrar la barra de progreso (BossBar) durante los eventos.
+bossbar: true
+
+# Mostrar mensajes de depuración en consola.
+debug: false
