@@ -115,7 +115,7 @@ public final class EventManager {
 
     /** Capacidad real: la de la arena, limitada por events.max-players. */
     private int capacity() {
-        return Math.min(capacity(), plugin.getConfig().getInt("events.max-players", 32));
+        return Math.min(arena.maxPlayers(), plugin.getConfig().getInt("events.max-players", 32));
     }
 
     private void debug(String msg) {
