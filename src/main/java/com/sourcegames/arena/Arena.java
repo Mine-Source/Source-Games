@@ -1,0 +1,161 @@
+package com.sourcegames.arena;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+
+/** Arena de juego: límites, lobby, spawns, meta y checkpoints. */
+public final class Arena {
+
+    private final String name;
+    private String gameId;
+    private String world;
+    private boolean enabled = true;
+    private boolean busy;
+    private int maxPlayers = 16;
+    private Location lobby;
+    private Location exit;
+    private final List<Location> spawns = new ArrayList<>();
+    private final List<Location> checkpoints = new ArrayList<>();
+    private BoundingBox bounds;
+
+    public Arena(String name, String gameId) {
+        this.name = name;
+        this.gameId = gameId;
+    }
+
+    public String name() { return name; }
+    public String gameId() { return gameId; }
+    public void setGameId(String gameId) { this.gameId = gameId; }
+    public String world() { return world; }
+    public boolean enabled() { return enabled; }
+    public void setEnabled(boolean enabled) { this.enabled = enabled; }
+    public boolean busy() { return busy; }
+    public void setBusy(boolean busy) { this.busy = busy; }
+    public int maxPlayers() { return maxPlayers; }
+    public void setMaxPlayers(int maxPlayers) { this.maxPlayers = Math.max(1, maxPlayers); }
+    public Location lobby() { return lobby; }
+    public Location exit() { return exit; }
+    public List<Location> spawns() { return spawns; }
+    public List<Location> checkpoints() { return checkpoints; }
+
+    public void setLobby(Location loc) { lobby = loc.clone(); touchWorld(loc); }
+    public void setExit(Location loc) { exit = loc.clone(); touchWorld(loc); }
+    public void addSpawn(Location loc) { spawns.add(loc.clone()); touchWorld(loc); }
+    public void clearSpawns() { spawns.clear(); }
+    public void addCheckpoint(Location loc) { checkpoints.add(loc.clone()); touchWorld(loc); }
+    public void clearCheckpoints() { checkpoints.clear(); }
+
+    /** Límites con dos esquinas (ambas incluidas). El límite máximo se extiende un bloque. */
+    public void setBounds(Location a, Location b) {
+        touchWorld(a);
+        Vector min = new Vector(
+                Math.floor(Math.min(a.getX(), b.getX())),
+                Math.floor(Math.min(a.getY(), b.getY())),
+                Math.floor(Math.min(a.getZ(), b.getZ())));
+        Vector max = new Vector(
+                Math.floor(Math.max(a.getX(), b.getX())) + 1,
+                Math.floor(Math.max(a.getY(), b.getY())) + 1,
+                Math.floor(Math.max(a.getZ(), b.getZ())) + 1);
+        bounds = BoundingBox.of(min, max);
+    }
+
+    private void touchWorld(Location loc) {
+        if (world == null && loc.getWorld() != null) world = loc.getWorld().getName();
+    }
+
+    /** Minijuegos que necesitan una meta o zona de aterrizaje. */
+    public static boolean needsExit(String gameId) {
+        return "parkour".equals(gameId) || "dropper".equals(gameId);
+    }
+
+    /** Lo que falta para poder jugar esta arena. Lista vacía = lista. */
+    public List<String> problems() {
+        List<String> out = new ArrayList<>();
+        if (world == null || bounds == null) out.add("límites");
+        if (spawns.isEmpty()) out.add("spawns");
+        if (needsExit(gameId) && exit == null) out.add("meta");
+        return out;
+    }
+
+    public boolean isReady() {
+        return problems().isEmpty();
+    }
+
+    public boolean isAvailable() {
+        return enabled && !busy && isReady();
+    }
+
+    public Location spawn(int index) {
+        return spawns.get(Math.floorMod(index, spawns.size())).clone();
+    }
+
+    public Location randomSpawn() {
+        return spawns.get(ThreadLocalRandom.current().nextInt(spawns.size())).clone();
+    }
+
+    public boolean contains(Location loc) {
+        return bounds != null && loc.getWorld() != null && loc.getWorld().getName().equals(world)
+                && bounds.contains(loc.getX(), loc.getY(), loc.getZ());
+    }
+
+    public int floorY() {
+        return bounds == null ? 0 : (int) Math.floor(bounds.getMinY());
+    }
+
+    /** Bloques de la capa del suelo dentro de los límites. */
+    public List<Block> floorBlocks() {
+        List<Block> out = new ArrayList<>();
+        World w = world == null ? null : Bukkit.getWorld(world);
+        if (w == null || bounds == null) return out;
+        int y = floorY();
+        for (int x = (int) Math.floor(bounds.getMinX()); x < bounds.getMaxX(); x++) {
+            for (int z = (int) Math.floor(bounds.getMinZ()); z < bounds.getMaxZ(); z++) {
+                out.add(w.getBlockAt(x, y, z));
+            }
+        }
+        return out;
+    }
+
+    public void save(ConfigurationSection s) {
+        s.set("game", gameId);
+        s.set("world", world);
+        s.set("enabled", enabled);
+        s.set("max-players", maxPlayers);
+        s.set("lobby", lobby);
+        s.set("exit", exit);
+        s.set("spawns", new ArrayList<>(spawns));
+        s.set("checkpoints", new ArrayList<>(checkpoints));
+        if (bounds != null) {
+            s.set("bounds-min", bounds.getMin());
+            s.set("bounds-max", bounds.getMax());
+        }
+    }
+
+    public static Arena load(String name, ConfigurationSection s) {
+        Arena a = new Arena(name, s.getString("game", "sumo"));
+        a.world = s.getString("world");
+        a.enabled = s.getBoolean("enabled", true);
+        a.maxPlayers = s.getInt("max-players", 16);
+        a.lobby = (Location) s.get("lobby");
+        a.exit = (Location) s.get("exit");
+        for (Object o : s.getList("spawns", List.of())) {
+            if (o instanceof Location l) a.spawns.add(l);
+        }
+        for (Object o : s.getList("checkpoints", List.of())) {
+            if (o instanceof Location l) a.checkpoints.add(l);
+        }
+        Vector min = s.getVector("bounds-min");
+        Vector max = s.getVector("bounds-max");
+        if (min != null && max != null) a.bounds = BoundingBox.of(min, max);
+        return a;
+    }
+}
