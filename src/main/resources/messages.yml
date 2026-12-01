@@ -58,3 +58,4 @@ help:
 
 no-permission: "<red>No tienes permiso para hacer eso."
 player-only: "<red>Este comando solo puede usarlo un jugador."
+no-global-lobby: "<red>No hay lobby global configurado, o estás en una partida."

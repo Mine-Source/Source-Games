@@ -89,7 +89,8 @@ public final class GameSession {
         plugin.messages().send(p, "eliminated", "game", game.plainName());
         plugin.sounds().play(p, "eliminated");
         p.setGameMode(GameMode.SPECTATOR);
-        p.teleport(arena.lobby() != null ? arena.lobby() : arena.spawn(0));
+        Location back = plugin.lobbyFor(arena);
+        p.teleport(back != null ? back : arena.spawn(0));
         if (game.endsWhenOneLeft() && alive.size() <= 1) {
             finishSoon(List.copyOf(alive));
         }

@@ -245,7 +245,7 @@ public final class EventManager {
         PlayerSnapshot snap = PlayerSnapshot.capture(p);
         signups.put(id, snap);
         plugin.pending().save(id, snap);
-        Location lobby = arena.lobby();
+        Location lobby = plugin.lobbyFor(arena);
         if (lobby != null) p.teleport(lobby);
         plugin.messages().send(p, "signup.joined", "game", plainGameName(),
                 "count", signups.size(), "max", capacity());
@@ -294,7 +294,8 @@ public final class EventManager {
         GameSession s = session;
         if (s != null && s.isParticipant(p.getUniqueId())) {
             p.setGameMode(GameMode.SPECTATOR);
-            p.teleport(s.arena().lobby() != null ? s.arena().lobby() : s.arena().spawn(0));
+            Location back = plugin.lobbyFor(s.arena());
+            p.teleport(back != null ? back : s.arena().spawn(0));
             plugin.messages().send(p, "eliminated", "game", s.game().plainName());
             return;
         }

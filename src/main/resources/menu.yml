@@ -37,4 +37,8 @@ main:
       head: "<player>"
       name: "<aqua><bold>Mi perfil</bold></aqua>"
       lore: ["<gray>Victorias, partidas y GamePoints"]
-
+    lobby:
+      slot: 17
+      icon: ENDER_PEARL
+      name: "<light_purple><bold>Lobby</bold></light_purple>"
+      lore: ["<gray>Ir al lobby general del servidor"]

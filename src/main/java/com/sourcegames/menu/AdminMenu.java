@@ -72,6 +72,21 @@ public final class AdminMenu {
             say(pl, "<green>Configuración recargada.");
             openHome(pl);
         });
+        boolean hasLobby = plugin.globalLobby() != null;
+        menus.button(h, 20, menus.item(Material.ENDER_PEARL, "<light_purple><bold>Lobby global</bold></light_purple>", List.of(
+                "<gray>Lobby de espera de todo el servidor.",
+                hasLobby ? "<green>✔ Puesto" : "<red>Sin poner",
+                "<yellow>Clic izquierdo: ponerlo acá",
+                "<red>Clic derecho: quitarlo"
+        )), pl -> {
+            plugin.setGlobalLobby(pl.getLocation());
+            say(pl, "<green>Lobby global puesto acá.");
+            openHome(pl);
+        }, pl -> {
+            plugin.clearGlobalLobby();
+            say(pl, "<yellow>Lobby global quitado.");
+            openHome(pl);
+        });
         menus.button(h, 22, menus.item(Material.BARRIER, "<red>Cerrar</red>", List.of()),
                 Player::closeInventory);
         menus.show(p, h);

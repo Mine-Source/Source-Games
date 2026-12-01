@@ -21,7 +21,7 @@ import java.util.function.Consumer;
 /** Comando /games y sus subcomandos de jugador y administración. */
 public final class GamesCommand implements CommandExecutor, TabCompleter {
 
-    private static final List<String> SUBS = List.of("join", "leave", "profile", "top", "admin", "help");
+    private static final List<String> SUBS = List.of("join", "leave", "lobby", "profile", "top", "admin", "help");
     private static final List<String> ADMIN_SUBS = List.of("start", "cancel", "toggle", "arena", "reload", "help");
     private static final List<String> ARENA_SUBS = List.of("create", "delete", "list", "setgame", "setlobby",
             "setexit", "addspawn", "clearspawns", "addcheckpoint", "pos1", "pos2", "setbounds", "enable", "disable");
@@ -44,6 +44,9 @@ public final class GamesCommand implements CommandExecutor, TabCompleter {
             case "join" -> asPlayer(sender, p -> plugin.events().join(p));
             case "leave" -> asPlayer(sender, p -> plugin.events().leave(p));
             case "profile" -> asPlayer(sender, this::profile);
+            case "lobby" -> asPlayer(sender, pl -> {
+                if (!plugin.sendToGlobalLobby(pl)) plugin.messages().send(pl, "no-global-lobby");
+            });
             case "top" -> top(sender, args);
             case "admin" -> admin(sender, args);
             default -> help(sender);

@@ -64,6 +64,9 @@ public final class MenuService implements Listener {
             case "leave" -> pl -> plugin.events().leave(pl);
             case "top" -> pl -> pl.performCommand("games top");
             case "profile" -> pl -> pl.performCommand("games profile");
+            case "lobby" -> pl -> {
+                if (!plugin.sendToGlobalLobby(pl)) plugin.messages().send(pl, "no-global-lobby");
+            };
             default -> null;
         };
     }

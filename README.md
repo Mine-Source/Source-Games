@@ -75,6 +75,16 @@ Cada una se configura en `games/<id>.yml`. Campos comunes: `enabled`, `name` (Mi
 
 Si cambiás un archivo a mano, usá **Panel → Recargar**, o reiniciá el servidor.
 
+## Lobby global
+
+Un único lugar de espera para todo el servidor, sin crear modalidades.
+
+- **Poner:** `/games admin` → **Lobby global** (clic izquierdo) parado en el lugar.
+- **Quitar:** mismo botón, clic derecho.
+- **Uso:** los jugadores van con `/games lobby` o con el botón **Lobby** del menú `/games`.
+- **Prioridad:** cada arena usa su propio lobby si lo tiene; si no, el global. Los eliminados también vuelven al lobby que corresponda.
+- El lobby global no se puede usar mientras se está en partida.
+
 ## Personalización (`cosmetics.yml`)
 
 - `bossbar.color` y `bossbar.style`: color y forma de la barra del evento (ver comentarios del archivo).

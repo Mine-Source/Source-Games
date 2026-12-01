@@ -12,6 +12,9 @@ import com.sourcegames.listener.GameListener;
 import com.sourcegames.menu.MenuService;
 import com.sourcegames.reward.RewardService;
 import com.sourcegames.stats.StatsDatabase;
+import com.sourcegames.arena.Arena;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -82,6 +85,36 @@ public final class SourceGamesPlugin extends JavaPlugin {
         menus.reload();
         arenas.load();
         events.reloadCosmetics();
+    }
+
+    /** Lobby global del servidor (config.yml: global-lobby). Null si no está puesto. */
+    public Location globalLobby() {
+        Object o = getConfig().get("global-lobby");
+        return o instanceof Location l ? l : null;
+    }
+
+    public void setGlobalLobby(Location loc) {
+        getConfig().set("global-lobby", loc.clone());
+        saveConfig();
+    }
+
+    public void clearGlobalLobby() {
+        getConfig().set("global-lobby", null);
+        saveConfig();
+    }
+
+    /** Lobby de una arena; si no tiene, el global. Null si no hay ninguno. */
+    public Location lobbyFor(Arena arena) {
+        return arena.lobby() != null ? arena.lobby() : globalLobby();
+    }
+
+    /** Envía al jugador al lobby global. Falso si no está puesto o si está en partida. */
+    public boolean sendToGlobalLobby(Player p) {
+        if (events.sessionOf(p) != null) return false;
+        Location lobby = globalLobby();
+        if (lobby == null) return false;
+        p.teleport(lobby);
+        return true;
     }
 
     public MessageService messages() { return messages; }
