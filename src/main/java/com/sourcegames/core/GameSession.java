@@ -207,7 +207,7 @@ public final class GameSession {
         return internalTp.contains(id);
     }
 
-    /** Marca el último punto seguro del jugador (al teletransportarse).
+    /** Marca el último punto seguro del jugador (al teletransportarse). */
     public void markSafe(UUID id, Location where) {
         lastSafe.put(id, where.clone());
     }
