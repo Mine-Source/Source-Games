@@ -4,10 +4,10 @@ import com.sourcegames.SourceGamesPlugin;
 import com.sourcegames.arena.Arena;
 import com.sourcegames.core.EventManager;
 import com.sourcegames.games.GameRegistry;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-/** Administración completa con clics: eventos, arenas y minijuegos. No hace falta escribir comandos. */
+/** Panel de administración: todo se configura con clics. Textos en lang/*.yml. */
 public final class AdminMenu {
 
     private static final Map<String, Material> ICONS = Map.of(
@@ -29,66 +29,80 @@ public final class AdminMenu {
             "spleef", Material.DIAMOND_SHOVEL,
             "blockparty", Material.WHITE_WOOL);
 
-    private static final Map<String, String> DESCRIPTIONS = Map.of(
-            "sumo", "Empuja a los rivales fuera de la plataforma.",
-            "knockback", "Todos contra todos con cetros de retroceso.",
-            "boxing", "1 contra 1: gana quien da más golpes.",
-            "parkour", "Carrera de obstáculos hasta la meta.",
-            "dropper", "Cae por los obstáculos hasta la zona de aterrizaje.",
-            "tntrun", "El suelo desaparece bajo tus pies. Último en pie gana.",
-            "spleef", "Rompe el suelo para que caigan los rivales.",
-            "blockparty", "Busca el color antes de que desaparezca el suelo.");
-
     private final SourceGamesPlugin plugin;
     private final MenuService menus;
     private final Map<UUID, String> pendingDelete = new HashMap<>();
+    private final Map<UUID, Location> pendingWarp = new HashMap<>();
 
     AdminMenu(SourceGamesPlugin plugin, MenuService menus) {
         this.plugin = plugin;
         this.menus = menus;
     }
 
-    private void say(Player p, String raw, Object... kv) {
-        p.sendMessage(plugin.messages().parse("<prefix>" + raw, kv));
+    private String raw(String key) {
+        return plugin.messages().raw(key);
+    }
+
+    private String plainRaw(String key) {
+        return menus.plainRaw(key);
+    }
+
+    private void say(Player p, String key, Object... kv) {
+        plugin.messages().send(p, key, kv);
+    }
+
+    private List<String> lines(String... keys) {
+        List<String> out = new ArrayList<>();
+        for (String k : keys) out.add(raw(k));
+        return out;
     }
 
     private Material iconOf(String gameId) {
         return ICONS.getOrDefault(gameId, Material.PAPER);
     }
 
+    /** Escapa etiquetas MiniMessage de textos que vienen de la configuración o del usuario. */
+    private static String safe(String text) {
+        return MiniMessage.miniMessage().escapeTags(text);
+    }
+
     // ================= Inicio =================
 
     public void openHome(Player p) {
-        MenuHolder h = menus.newMenu("<dark_red><bold>Administración</bold></dark_red>", 3);
-        menus.button(h, 10, menus.item(Material.NETHER_STAR, "<aqua><bold>Eventos</bold></aqua>",
-                List.of("<gray>Iniciar, cancelar y automáticos")), this::openEvents);
-        menus.button(h, 12, menus.item(Material.MAP, "<green><bold>Arenas</bold></green>",
-                List.of("<gray>Crear y configurar los mapas")), this::openArenas);
-        menus.button(h, 14, menus.item(Material.COMMAND_BLOCK, "<gold><bold>Minijuegos</bold></gold>",
-                List.of("<gray>Activar o desactivar modalidades")), this::openGames);
-        menus.button(h, 16, menus.item(Material.WRITABLE_BOOK, "<yellow><bold>Recargar</bold></yellow>",
-                List.of("<gray>Vuelve a leer los archivos de configuración")), pl -> {
+        MenuHolder h = menus.newAdminMenu(raw("gui.admin.title"), 3);
+        menus.button(h, 10, menus.keyed(Material.NETHER_STAR, "gui.admin.events"), this::openEvents);
+        menus.button(h, 12, menus.keyed(Material.MAP, "gui.admin.arenas"), this::openArenas);
+        menus.button(h, 14, menus.keyed(Material.COMMAND_BLOCK, "gui.admin.games"), this::openGames);
+        menus.button(h, 16, menus.keyed(Material.WRITABLE_BOOK, "gui.admin.reload"), pl -> {
             plugin.reloadAll();
-            say(pl, "<green>Configuración recargada.");
+            say(pl, "admin.reloaded");
             openHome(pl);
         });
+
         boolean hasLobby = plugin.globalLobby() != null;
-        menus.button(h, 20, menus.item(Material.ENDER_PEARL, "<light_purple><bold>Lobby global</bold></light_purple>", List.of(
-                "<gray>Lobby de espera de todo el servidor.",
-                hasLobby ? "<green>✔ Puesto" : "<red>Sin poner",
-                "<yellow>Clic izquierdo: ponerlo acá",
-                "<red>Clic derecho: quitarlo"
-        )), pl -> {
-            plugin.setGlobalLobby(pl.getLocation());
-            say(pl, "<green>Lobby global puesto acá.");
-            openHome(pl);
-        }, pl -> {
-            plugin.clearGlobalLobby();
-            say(pl, "<yellow>Lobby global quitado.");
-            openHome(pl);
-        });
-        menus.button(h, 22, menus.item(Material.BARRIER, "<red>Cerrar</red>", List.of()),
-                Player::closeInventory);
+        menus.button(h, 20, menus.keyed(Material.ENDER_PEARL, "gui.admin.lobby",
+                        "status", plainRaw(hasLobby ? "state.set" : "state.unset")),
+                pl -> {
+                    plugin.setGlobalLobby(pl.getLocation());
+                    say(pl, "admin.lobby.set");
+                    openHome(pl);
+                },
+                pl -> {
+                    plugin.clearGlobalLobby();
+                    say(pl, "admin.lobby.cleared");
+                    openHome(pl);
+                });
+
+        menus.button(h, 22, menus.keyed(Material.BOOK, "gui.admin.language",
+                        "lang", plugin.messages().languageName()),
+                pl -> {
+                    String next = "es".equals(plugin.messages().languageCode()) ? "en" : "es";
+                    plugin.messages().setLanguage(next);
+                    say(pl, "admin.lang-changed", "lang", plugin.messages().languageName());
+                    openHome(pl);
+                });
+
+        menus.button(h, 24, menus.keyed(Material.BARRIER, "gui.admin.close"), Player::closeInventory);
         menus.show(p, h);
     }
 
@@ -97,113 +111,98 @@ public final class AdminMenu {
     public void openEvents(Player p) {
         EventManager ev = plugin.events();
         boolean auto = plugin.getConfig().getBoolean("events.enabled", true);
-        MenuHolder h = menus.newMenu("<dark_red><bold>Eventos</bold></dark_red>", 3);
+        MenuHolder h = menus.newAdminMenu(raw("gui.events.title"), 3);
 
-        menus.button(h, 4, menus.item(Material.BOOK, "<aqua><bold>Estado</bold></aqua>", List.of(
-                "<gray>Fase: <white><phase>",
-                "<gray>Minijuego: <white><game>",
-                "<gray>Jugadores: <white><count>/<max>",
-                "<gray>Segundos restantes: <white><seconds>"),
-                "phase", phaseName(ev.phase()), "game", ev.plainGameName(),
-                "count", ev.participantCount(), "max", ev.maxPlayers(), "seconds", ev.secondsLeft()),
-                pl -> openEvents(pl));
+        menus.button(h, 4, menus.keyed(Material.BOOK, "gui.events.status",
+                "phase", plainRaw("phase." + ev.phase().name().toLowerCase()),
+                "game", ev.plainGameName(),
+                "count", ev.participantCount(),
+                "max", ev.maxPlayers(),
+                "seconds", ev.secondsLeft()), this::openEvents);
 
-        menus.button(h, 11, menus.item(Material.LIME_DYE, "<green><bold>Iniciar evento ahora</bold></green>", List.of(
-                "<gray>Elige una arena lista al azar.",
-                "<gray>Los jugadores se inscriben con el menú /games.")), pl -> {
+        menus.button(h, 11, menus.keyed(Material.LIME_DYE, "gui.events.start"), pl -> {
             boolean ok = ev.adminStart(null);
-            say(pl, ok ? "<green>Inscripciones abiertas."
-                    : "<red>No se puede iniciar: hay un evento activo o no hay arenas listas.");
+            say(pl, ok ? "admin.event.started" : "admin.event.start-failed");
             openEvents(pl);
         });
 
-        menus.button(h, 13, menus.item(Material.BARRIER, "<red><bold>Cancelar evento</bold></red>", List.of(
-                "<gray>Detiene el evento actual o las inscripciones.")), pl -> {
-            say(pl, ev.adminCancel() ? "<yellow>Evento cancelado." : "<gray>No hay evento activo.");
+        menus.button(h, 13, menus.keyed(Material.BARRIER, "gui.events.cancel"), pl -> {
+            say(pl, ev.adminCancel() ? "admin.event.cancelled" : "admin.event.none");
             openEvents(pl);
         });
 
-        menus.button(h, 15, menus.item(Material.COMPARATOR, "<light_purple><bold>Eventos automáticos</bold></light_purple>",
-                List.of(auto ? "<green>Estado: ACTIVADOS" : "<red>Estado: DESACTIVADOS",
-                        "<yellow>Clic para cambiar")), pl -> {
+        menus.button(h, 15, menus.dynamic(Material.COMPARATOR, "gui.events.auto",
+                        lines(auto ? "state.active" : "state.inactive", "gui.common.switch")), pl -> {
             boolean now = !plugin.getConfig().getBoolean("events.enabled", true);
             plugin.getConfig().set("events.enabled", now);
             plugin.saveConfig();
-            say(pl, now ? "<green>Eventos automáticos activados." : "<yellow>Eventos automáticos desactivados.");
+            say(pl, now ? "admin.event.auto-on" : "admin.event.auto-off");
             openEvents(pl);
         });
 
-        menus.button(h, 22, menus.item(Material.ARROW, "<gray>Volver</gray>", List.of()), this::openHome);
+        menus.button(h, 22, menus.keyed(Material.ARROW, "gui.common.back"), this::openHome);
         menus.show(p, h);
-    }
-
-    private String phaseName(EventManager.Phase phase) {
-        return switch (phase) {
-            case IDLE -> "Sin evento";
-            case SIGNUP -> "Inscripciones abiertas";
-            case COUNTDOWN -> "Cuenta regresiva";
-            case RUNNING -> "En partida";
-        };
     }
 
     // ================= Minijuegos =================
 
     public void openGames(Player p) {
-        MenuHolder h = menus.newMenu("<dark_red><bold>Minijuegos</bold></dark_red>", 3);
+        MenuHolder h = menus.newAdminMenu(raw("gui.games.title"), 3);
         int slot = 10;
         for (String id : GameRegistry.IDS) {
             boolean on = plugin.games().isEnabled(id);
             String name = plugin.games().config(id).getString("name", id);
-            List<String> lore = new ArrayList<>();
-            lore.add("<gray>" + DESCRIPTIONS.getOrDefault(id, ""));
-            lore.add("");
-            lore.add(on ? "<green>✔ Activo" : "<red>✖ Desactivado");
-            lore.add("<yellow>Clic para " + (on ? "desactivar" : "activar"));
-            menus.button(h, slot++, menus.item(iconOf(id), name, lore), pl -> {
-                plugin.games().setEnabled(id, !on);
-                say(pl, "<green>" + plugin.games().plainName(id) + (on ? " desactivado." : " activado."));
-                openGames(pl);
-            });
+            List<String> lore = List.of(
+                    raw("gui.line.desc"),
+                    "",
+                    raw(on ? "gui.line.state-on" : "gui.line.state-off"),
+                    raw(on ? "gui.line.action-off" : "gui.line.action-on"));
+            menus.button(h, slot++, menus.customItem(iconOf(id), "gui.games." + id, name, lore,
+                            "desc", plainRaw("game." + id + ".desc")),
+                    pl -> {
+                        plugin.games().setEnabled(id, !on);
+                        say(pl, on ? "admin.game.deactivated" : "admin.game.activated", "game", plugin.games().plainName(id));
+                        openGames(pl);
+                    });
         }
-        menus.button(h, 22, menus.item(Material.ARROW, "<gray>Volver</gray>", List.of()), this::openHome);
+        menus.button(h, 22, menus.keyed(Material.ARROW, "gui.common.back"), this::openHome);
         menus.show(p, h);
     }
 
     // ================= Lista de arenas =================
 
     public void openArenas(Player p) {
-        MenuHolder h = menus.newMenu("<dark_red><bold>Arenas</bold></dark_red>", 6);
+        MenuHolder h = menus.newAdminMenu(raw("gui.arenas.title"), 6);
         int slot = 0;
         for (Arena a : plugin.arenas().all()) {
             if (slot >= 45) break;
             List<String> problems = a.problems();
-            String state = problems.isEmpty() ? "<green>✔ Lista" : "<red>✖ Faltan: " + String.join(", ", problems);
-            List<String> lore = new ArrayList<>();
-            lore.add("<gray>Minijuego: <white>" + plugin.games().plainName(a.gameId()));
-            lore.add("<gray>Estado: " + state);
-            lore.add(a.enabled() ? "<green>Activada" : "<red>Desactivada");
-            lore.add(a.busy() ? "<yellow>En uso ahora" : "<gray>Libre");
-            lore.add("<yellow>Clic para configurar");
-            menus.button(h, slot++, menus.item(iconOf(a.gameId()), "<white><bold><arena></bold></white>", lore,
-                    "arena", a.name()), pl -> openArenaDetail(pl, a.name()));
+            List<String> lore = lines(
+                    "gui.line.game",
+                    problems.isEmpty() ? "gui.line.ready" : "gui.line.missing",
+                    a.enabled() ? "gui.line.enabled" : "gui.line.disabled",
+                    a.busy() ? "gui.line.busy" : "gui.line.free",
+                    "gui.line.open");
+            menus.button(h, slot++, menus.item(iconOf(a.gameId()), raw("gui.arenas.item.name"), lore,
+                            "arena", a.name(),
+                            "game", plugin.games().plainName(a.gameId()),
+                            "missing", String.join(", ", problems)),
+                    pl -> openArenaDetail(pl, a.name()));
         }
         if (plugin.arenas().all().isEmpty()) {
-            menus.button(h, 22, menus.item(Material.PAPER, "<gray>No hay arenas todavía", List.of(
-                    "<gray>Usa el botón verde para crear una.")), pl -> { });
+            menus.button(h, 22, menus.keyed(Material.PAPER, "gui.arenas.empty"), pl -> { });
         }
-        menus.button(h, 48, menus.item(Material.EMERALD_BLOCK, "<green><bold>+ Nueva arena</bold></green>", List.of(
-                "<gray>Elige el minijuego y listo.")), pl -> openPicker(pl,
-                "<dark_red><bold>Elegir minijuego</bold></dark_red>",
-                gameId -> createArena(pl, gameId),
+        menus.button(h, 48, menus.keyed(Material.EMERALD_BLOCK, "gui.arenas.new"), pl -> openPicker(pl,
+                id -> createArena(pl, id),
                 () -> openArenas(pl)));
-        menus.button(h, 49, menus.item(Material.ARROW, "<gray>Volver</gray>", List.of()), this::openHome);
+        menus.button(h, 49, menus.keyed(Material.ARROW, "gui.common.back"), this::openHome);
         menus.show(p, h);
     }
 
     private void createArena(Player p, String gameId) {
         String name = nextName(gameId);
         plugin.arenas().create(name, gameId);
-        say(p, "<green>Arena <arena> creada. Configurala desde esta pantalla.", "arena", name);
+        say(p, "admin.arena.created", "arena", name);
         openArenaDetail(p, name);
     }
 
@@ -213,18 +212,18 @@ public final class AdminMenu {
         return gameId + "-" + i;
     }
 
-    /** Selector de minijuego: al elegir uno llama onPick, y al volver llama back. */
-    private void openPicker(Player p, String title, Consumer<String> onPick, Runnable back) {
-        MenuHolder h = menus.newMenu(title, 3);
+    /** Selector de minijuego. onPick recibe el id elegido; back vuelve a la pantalla anterior. */
+    private void openPicker(Player p, Consumer<String> onPick, Runnable back) {
+        MenuHolder h = menus.newAdminMenu(raw("gui.picker.title"), 3);
         int slot = 10;
         for (String id : GameRegistry.IDS) {
             String game = id;
             String name = plugin.games().config(id).getString("name", id);
-            menus.button(h, slot++, menus.item(iconOf(id), name, List.of(
-                    "<gray>" + DESCRIPTIONS.getOrDefault(id, ""),
-                    "<yellow>Clic para elegir")), pl -> onPick.accept(game));
+            List<String> lore = List.of("<gray><desc>", "", raw("gui.picker.pick"));
+            menus.button(h, slot++, menus.customItem(iconOf(id), "gui.picker." + id, name, lore,
+                    "desc", plainRaw("game." + id + ".desc")), pl -> onPick.accept(game));
         }
-        menus.button(h, 22, menus.item(Material.ARROW, "<gray>Volver</gray>", List.of()), pl -> back.run());
+        menus.button(h, 22, menus.keyed(Material.ARROW, "gui.common.back"), pl -> back.run());
         menus.show(p, h);
     }
 
@@ -233,160 +232,157 @@ public final class AdminMenu {
     public void openArenaDetail(Player p, String name) {
         Arena a = plugin.arenas().get(name);
         if (a == null) {
-            say(p, "<red>Esa arena ya no existe.");
+            say(p, "admin.arena.gone");
             openArenas(p);
             return;
         }
-        MenuHolder h = menus.newMenu("<dark_red><bold>Arena</bold></dark_red> <white><arena></white>", 5, "arena", name);
+        MenuHolder h = menus.newAdminMenu(raw("gui.arena.title"), 5, "arena", name);
         List<String> problems = a.problems();
-        String state = problems.isEmpty() ? "<green>✔ Lista para jugar"
-                : "<red>✖ Faltan: " + String.join(", ", problems);
-
-        menus.button(h, 4, menus.item(Material.BOOK, "<aqua><bold><arena></bold></aqua>", List.of(
-                "<gray>Minijuego: <white>" + plugin.games().plainName(a.gameId()),
-                "<gray>Estado: " + state,
-                a.enabled() ? "<green>Activada" : "<red>Desactivada",
-                a.busy() ? "<yellow>En uso ahora" : "<gray>Libre",
-                "<gray>Consejo: parate en el lugar y hacé clic en cada botón."),
-                "arena", name), pl -> openArenaDetail(pl, name));
-
-        menus.button(h, 10, menus.item(Material.RED_BED, "<yellow><bold>Lobby</bold></yellow>", List.of(
-                "<gray>Donde esperan los jugadores antes de empezar.",
-                "<gray>Opcional.",
-                a.lobby() != null ? "<green>✔ Puesto" : "<gray>Sin poner",
-                "<yellow>Clic: ponerlo acá"
-        )), pl -> edit(pl, name, x -> x.setLobby(pl.getLocation()), "<green>Lobby puesto acá."));
-
-        menus.button(h, 11, menus.item(Material.ARMOR_STAND, "<aqua><bold>Spawns</bold></aqua>", List.of(
-                "<gray>Dónde aparecen los jugadores. Mínimo 1 (ideal: uno por jugador).",
-                "<gray>Cantidad: <white>" + a.spawns().size(),
-                "<yellow>Clic izquierdo: agregar acá",
-                "<red>Clic derecho: borrar todos"
-        )), pl -> edit(pl, name, x -> x.addSpawn(pl.getLocation()), "<green>Spawn agregado acá."),
-                pl -> edit(pl, name, Arena::clearSpawns, "<yellow>Spawns borrados."));
-
-        menus.button(h, 12, menus.item(Material.TARGET, "<gold><bold>Meta / aterrizaje</bold></gold>", List.of(
-                "<gray>Obligatoria en Parkour y Dropper.",
-                a.exit() != null ? "<green>✔ Puesta" : "<red>Sin poner",
-                "<yellow>Clic: ponerla acá"
-        )), pl -> edit(pl, name, x -> x.setExit(pl.getLocation()), "<green>Meta puesta acá."));
-
-        menus.button(h, 13, menus.item(Material.IRON_BARS, "<green><bold>Checkpoints</bold></green>", List.of(
-                "<gray>Solo Parkour. Si te caés vuelves al último.",
-                "<gray>Cantidad: <white>" + a.checkpoints().size(),
-                "<yellow>Clic izquierdo: agregar acá",
-                "<red>Clic derecho: borrar todos"
-        )), pl -> edit(pl, name, x -> x.addCheckpoint(pl.getLocation()), "<green>Checkpoint agregado acá."),
-                pl -> edit(pl, name, Arena::clearCheckpoints, "<yellow>Checkpoints borrados."));
-
+        String game = plugin.games().plainName(a.gameId());
         boolean p1 = plugin.arenas().pos1(p.getUniqueId()) != null;
         boolean p2 = plugin.arenas().pos2(p.getUniqueId()) != null;
-        menus.button(h, 19, menus.item(Material.LIGHT_BLUE_WOOL, "<white><bold>Límite 1</bold></white>", List.of(
-                "<gray>Parate en una esquina del área de juego.",
-                "<gray>Guardada: " + (p1 ? "<green>sí" : "<red>no"),
-                "<yellow>Clic: guardar mi posición"
-        )), pl -> {
+        boolean needsExit = Arena.needsExit(a.gameId());
+
+        menus.button(h, 4, menus.item(Material.BOOK, raw("gui.arena.info.name"), lines(
+                        "gui.line.game",
+                        problems.isEmpty() ? "gui.line.ready" : "gui.line.missing",
+                        a.enabled() ? "gui.line.enabled" : "gui.line.disabled",
+                        a.busy() ? "gui.line.busy" : "gui.line.free"),
+                "arena", name, "game", game, "missing", String.join(", ", problems)), pl -> openArenaDetail(pl, name));
+
+        menus.button(h, 10, menus.keyed(Material.RED_BED, "gui.arena.lobby",
+                        "status", plainRaw(a.lobby() != null ? "state.set" : "state.unset")),
+                pl -> edit(pl, name, x -> x.setLobby(pl.getLocation()), "admin.arena.lobby-set"));
+
+        menus.button(h, 11, menus.keyed(Material.ARMOR_STAND, "gui.arena.spawns",
+                        "count", a.spawns().size()),
+                pl -> edit(pl, name, x -> x.addSpawn(pl.getLocation()), "admin.arena.spawn-added"),
+                pl -> edit(pl, name, Arena::clearSpawns, "admin.arena.spawns-cleared"));
+
+        menus.button(h, 12, menus.keyed(Material.TARGET, "gui.arena.exit",
+                        "status", plainRaw(a.exit() != null ? "state.set" : (needsExit ? "gui.arena.line.exit-required" : "state.unset"))),
+                pl -> edit(pl, name, x -> x.setExit(pl.getLocation()), "admin.arena.exit-set"));
+
+        menus.button(h, 13, menus.keyed(Material.IRON_BARS, "gui.arena.checkpoints",
+                        "count", a.checkpoints().size()),
+                pl -> edit(pl, name, x -> x.addCheckpoint(pl.getLocation()), "admin.arena.checkpoint-added"),
+                pl -> edit(pl, name, Arena::clearCheckpoints, "admin.arena.checkpoints-cleared"));
+
+        menus.button(h, 19, menus.keyed(Material.LIGHT_BLUE_WOOL, "gui.arena.pos1",
+                        "status", plainRaw(p1 ? "gui.arena.line.pos-saved" : "gui.arena.line.pos-missing")), pl -> {
             plugin.arenas().setPos1(pl.getUniqueId(), pl.getLocation());
-            say(pl, "<green>Límite 1 guardado. Ahora poné el Límite 2 en la esquina opuesta.");
+            say(pl, "admin.arena.pos1-saved");
             openArenaDetail(pl, name);
         });
 
-        menus.button(h, 20, menus.item(Material.BLUE_WOOL, "<white><bold>Límite 2</bold></white>", List.of(
-                "<gray>Parate en la esquina opuesta (arriba del juego).",
-                "<gray>Guardada: " + (p2 ? "<green>sí" : "<red>no"),
-                "<yellow>Clic: guardar mi posición"
-        )), pl -> {
+        menus.button(h, 20, menus.keyed(Material.BLUE_WOOL, "gui.arena.pos2",
+                        "status", plainRaw(p2 ? "gui.arena.line.pos-saved" : "gui.arena.line.pos-missing")), pl -> {
             plugin.arenas().setPos2(pl.getUniqueId(), pl.getLocation());
-            say(pl, "<green>Límite 2 guardado. Ahora usá <yellow>Aplicar límites</yellow>.");
+            say(pl, "admin.arena.pos2-saved");
             openArenaDetail(pl, name);
         });
 
-        menus.button(h, 21, menus.item(Material.MAP, "<green><bold>Aplicar límites</bold></green>", List.of(
-                "<gray>Usa el Límite 1 y el Límite 2 que guardaste.",
-                "<yellow>Clic para aplicar"
-        )), pl -> {
+        menus.button(h, 21, menus.keyed(Material.MAP, "gui.arena.apply"), pl -> {
             Location c1 = plugin.arenas().pos1(pl.getUniqueId());
             Location c2 = plugin.arenas().pos2(pl.getUniqueId());
             if (c1 == null || c2 == null) {
-                say(pl, "<red>Guardá primero el Límite 1 y el Límite 2.");
+                say(pl, "admin.arena.need-pos");
                 openArenaDetail(pl, name);
-            } else if (c1.getWorld() == null || c2.getWorld() == null || !c1.getWorld().equals(c2.getWorld())) {
-                say(pl, "<red>Los dos límites tienen que estar en el mismo mundo.");
+            } else if (c1.getWorld() == null || !c1.getWorld().equals(c2.getWorld())) {
+                say(pl, "admin.arena.pos-world");
                 openArenaDetail(pl, name);
             } else {
-                edit(pl, name, x -> x.setBounds(c1, c2), "<green>Límites aplicados.");
+                edit(pl, name, x -> x.setBounds(c1, c2), "admin.arena.bounds-ok");
             }
         });
 
         menus.button(h, 23, menus.item(a.enabled() ? Material.LIME_DYE : Material.GRAY_DYE,
-                a.enabled() ? "<green><bold>Activada</bold></green>" : "<gray><bold>Desactivada</bold></gray>",
-                List.of("<gray>Las arenas desactivadas no se usan en eventos.", "<yellow>Clic para cambiar")), pl -> {
+                        raw(a.enabled() ? "state.enabled" : "state.disabled"),
+                        lines("gui.common.switch")), pl -> {
             Arena fresh = plugin.arenas().get(name);
             if (fresh != null) {
                 fresh.setEnabled(!fresh.enabled());
                 plugin.arenas().save();
-                say(pl, fresh.enabled() ? "<green>Arena activada." : "<yellow>Arena desactivada.");
+                say(pl, fresh.enabled() ? "admin.arena.toggled-on" : "admin.arena.toggled-off");
             }
             openArenaDetail(pl, name);
         });
 
-        menus.button(h, 24, menus.item(Material.COMPASS, "<light_purple><bold>Cambiar minijuego</bold></light_purple>",
-                List.of("<gray>Juego actual: <white>" + plugin.games().plainName(a.gameId()),
-                        "<yellow>Clic para cambiar")), pl -> openPicker(pl,
-                "<dark_red><bold>Nuevo minijuego</bold></dark_red>",
-                id -> edit(pl, name, x -> x.setGameId(id), "<green>Minijuego cambiado."),
+        menus.button(h, 24, menus.keyed(Material.COMPASS, "gui.arena.game", "game", game), pl -> openPicker(pl,
+                id -> edit(pl, name, x -> x.setGameId(id), "admin.arena.game-set"),
                 () -> openArenaDetail(pl, name)));
 
-        menus.button(h, 25, menus.item(Material.FIREWORK_ROCKET, "<gold><bold>Iniciar esta arena</bold></gold>", List.of(
-                "<gray>Abre inscripciones en esta arena ahora.")), pl -> {
+        menus.button(h, 25, menus.keyed(Material.FIREWORK_ROCKET, "gui.arena.start"), pl -> {
             Arena fresh = plugin.arenas().get(name);
             boolean ok = fresh != null && plugin.events().adminStart(fresh);
-            say(pl, ok ? "<green>Inscripciones abiertas en <arena>."
-                    : "<red>No se puede: la arena está incompleta, desactivada, en uso o hay un evento activo.",
-                    "arena", name);
+            say(pl, ok ? "admin.arena.start-ok" : "admin.arena.start-fail", "arena", name);
             openArenaDetail(pl, name);
         });
 
         boolean confirming = name.equals(pendingDelete.get(p.getUniqueId()));
-        menus.button(h, 31, menus.item(Material.LAVA_BUCKET, confirming ? "<red><bold>¿Seguro? Clic de nuevo</bold></red>"
-                : "<red><bold>Borrar arena</bold></red>", List.of(
-                "<gray>Borra la arena (no borra lo que construiste).",
-                confirming ? "<red>Clic otra vez para confirmar." : "<yellow>Clic dos veces para borrar")), pl -> {
-            if (name.equals(pendingDelete.get(pl.getUniqueId()))) {
-                Arena fresh = plugin.arenas().get(name);
-                pendingDelete.remove(pl.getUniqueId());
-                if (fresh != null && fresh.busy()) {
-                    say(pl, "<red>No se puede borrar: la arena está en uso.");
-                    openArenaDetail(pl, name);
-                } else {
-                    plugin.arenas().delete(name);
-                    say(pl, "<yellow>Arena <arena> borrada.", "arena", name);
-                    openArenas(pl);
-                }
-            } else {
-                pendingDelete.put(pl.getUniqueId(), name);
-                openArenaDetail(pl, name);
-            }
-        });
+        menus.button(h, 31, menus.keyed(Material.LAVA_BUCKET, confirming ? "gui.arena.delete-confirm" : "gui.arena.delete"),
+                pl -> {
+                    if (name.equals(pendingDelete.get(pl.getUniqueId()))) {
+                        pendingDelete.remove(pl.getUniqueId());
+                        Arena fresh = plugin.arenas().get(name);
+                        if (fresh != null && fresh.busy()) {
+                            say(pl, "admin.arena.delete-busy");
+                            openArenaDetail(pl, name);
+                        } else {
+                            plugin.arenas().delete(name);
+                            say(pl, "admin.arena.deleted", "arena", name);
+                            openArenas(pl);
+                        }
+                    } else {
+                        pendingDelete.put(pl.getUniqueId(), name);
+                        openArenaDetail(pl, name);
+                    }
+                });
 
-        menus.button(h, 40, menus.item(Material.ARROW, "<gray>Volver a la lista</gray>", List.of()), this::openArenas);
+        Location origin = pendingWarp.get(p.getUniqueId());
+        menus.button(h, 28, menus.keyed(Material.ENDER_EYE, "gui.arena.warp-from",
+                        "status", plainRaw(origin != null ? "state.set" : "state.unset")),
+                pl -> {
+                    pendingWarp.put(pl.getUniqueId(), pl.getLocation());
+                    say(pl, "admin.arena.warp-origin-set");
+                    openArenaDetail(pl, name);
+                },
+                pl -> {
+                    pendingWarp.remove(pl.getUniqueId());
+                    say(pl, "admin.arena.warp-origin-cleared");
+                    openArenaDetail(pl, name);
+                });
+
+        menus.button(h, 29, menus.keyed(Material.ENDER_PEARL, "gui.arena.warp-to", "count", a.warps().size()),
+                pl -> {
+                    Location from = pendingWarp.remove(pl.getUniqueId());
+                    if (from == null) {
+                        say(pl, "admin.arena.warp-need-origin");
+                        openArenaDetail(pl, name);
+                    } else {
+                        edit(pl, name, x -> x.addWarp(from, pl.getLocation()), "admin.arena.warp-added");
+                    }
+                },
+                pl -> edit(pl, name, Arena::clearWarps, "admin.arena.warps-cleared"));
+
+        menus.button(h, 40, menus.keyed(Material.ARROW, "gui.common.back"), this::openArenas);
         menus.show(p, h);
     }
 
-    /** Aplica un cambio a la arena (bloqueado si está en uso) y reabre el detalle. */
-    private void edit(Player p, String name, Consumer<Arena> change, String ok) {
+    /** Aplica un cambio (bloqueado si la arena está en uso) y reabre el detalle. */
+    private void edit(Player p, String name, Consumer<Arena> change, String okKey) {
         Arena a = plugin.arenas().get(name);
         if (a == null) {
-            say(p, "<red>Esa arena ya no existe.");
+            say(p, "admin.arena.gone");
             openArenas(p);
             return;
         }
         if (a.busy()) {
-            say(p, "<red>La arena está en uso. Esperá a que termine el evento.");
+            say(p, "admin.arena.busy");
         } else {
             change.accept(a);
             plugin.arenas().save();
-            say(p, ok);
+            say(p, okKey, "count", a.spawns().size(), "game", plugin.games().plainName(a.gameId()), "arena", name);
         }
         openArenaDetail(p, name);
     }

@@ -13,6 +13,7 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -30,6 +31,11 @@ public final class GameSession {
     private final Set<UUID> alive = new LinkedHashSet<>();
     private final Map<UUID, Integer> scores = new HashMap<>();
     private final Map<Location, BlockData> changes = new LinkedHashMap<>();
+    /** Último punto seguro de cada jugador (spawn o destino de teletransporte). */
+    private final Map<UUID, Location> lastSafe = new HashMap<>();
+    /** Teletransportes propios de la partida (se permiten aunque salgan de la arena). */
+    private final Set<UUID> internalTp = new HashSet<>();
+    private long startNanos;
     private BukkitTask fallCheck;
     private int elapsed;
     private boolean running;
@@ -48,6 +54,7 @@ public final class GameSession {
     /** Inicia la partida. entries: jugador -> estado original (capturado al inscribirse). */
     public void start(Map<UUID, PlayerSnapshot> entries) {
         running = true;
+        startNanos = System.nanoTime();
         arena.setBusy(true);
         List<Player> players = new ArrayList<>();
         for (Map.Entry<UUID, PlayerSnapshot> e : entries.entrySet()) {
@@ -60,7 +67,11 @@ public final class GameSession {
         }
         int index = 0;
         for (Player p : players) {
-            p.teleport(arena.spawn(index++));
+            Location spawn = arena.spawn(index++);
+            p.teleport(spawn);
+            p.setAllowFlight(false);
+            p.setFlying(false);
+            lastSafe.put(p.getUniqueId(), spawn);
             game.prepare(p);
         }
         game.onStart();
@@ -70,6 +81,10 @@ public final class GameSession {
     /** Llamado cada segundo por EventManager. */
     public void tick() {
         if (!running) return;
+        if (arena.world() == null || Bukkit.getWorld(arena.world()) == null) {
+            cancel("world");
+            return;
+        }
         elapsed++;
         game.onSecond(elapsed);
         if (!running) return;
@@ -119,7 +134,7 @@ public final class GameSession {
         restoreAll();
         plugin.events().onSessionClosed(new MatchResult(
                 game.id(), game.plainName(), List.copyOf(winners), List.copyOf(participants),
-                finalScores, cancelled, reason, elapsed));
+                finalScores, cancelled, reason, elapsed, elapsedMillis()));
     }
 
     private void restoreAll() {
@@ -139,6 +154,11 @@ public final class GameSession {
         alive.clear();
         scores.clear();
         arena.setBusy(false);
+    }
+
+    /** Guarda el estado previo de una posición (para colocaciones). */
+    public void recordData(org.bukkit.Location loc, BlockData data) {
+        changes.putIfAbsent(loc.clone(), data.clone());
     }
 
     public void recordBlock(Block block) {
@@ -169,13 +189,46 @@ public final class GameSession {
     public List<UUID> aliveIds() { return List.copyOf(alive); }
     public int aliveCount() { return alive.size(); }
 
+    public long elapsedMillis() {
+        return startNanos == 0 ? 0 : (System.nanoTime() - startNanos) / 1_000_000L;
+    }
+
+    /** Teletransporte propio de la partida: el listener no lo bloquea. */
+    public void teleportInternal(Player p, Location to) {
+        internalTp.add(p.getUniqueId());
+        try {
+            p.teleport(to);
+        } finally {
+            internalTp.remove(p.getUniqueId());
+        }
+    }
+
+    public boolean isInternalTeleport(UUID id) {
+        return internalTp.contains(id);
+    }
+
+    /** Marca el último punto seguro del jugador (al teletransportarse).
+    public void markSafe(UUID id, Location where) {
+        lastSafe.put(id, where.clone());
+    }
+
+    /**
+     * Caídas: en el mundo de la arena se aplica onFall. En otro mundo (teletransporte entre mapas),
+     * si el jugador cae al vacío vuelve a su último punto seguro.
+     */
     private void checkFalls() {
         if (!running) return;
         for (UUID id : new ArrayList<>(alive)) {
             Player p = Bukkit.getPlayer(id);
             if (p == null || !p.isOnline()) continue;
-            if (p.getLocation().getY() < arena.floorY() - 1) {
-                game.onFall(p);
+            Location l = p.getLocation();
+            if (l.getWorld() == null) continue;
+            if (l.getWorld().getName().equals(arena.world())) {
+                if (l.getY() < arena.floorY() - 1) game.onFall(p);
+            } else if (l.getY() < l.getWorld().getMinHeight() - 5) {
+                p.setFallDistance(0f);
+                p.setVelocity(new org.bukkit.util.Vector());
+                teleportInternal(p, lastSafe.getOrDefault(id, arena.spawn(0)));
             }
         }
     }

@@ -16,18 +16,28 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.profile.PlayerProfile;
 
 import java.io.File;
+import java.net.MalformedURLException;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-/** Motor de menús: menú del jugador (menu.yml) y entrada a la administración. */
+/** Motor de menús: construye botones con textos del idioma, iconos o cabezas, y despacha los clics. */
 public final class MenuService implements Listener {
+
+    private static final Pattern SKIN_URL = Pattern.compile("\"SKIN\"\\s*:\\s*\\{\\s*\"url\"\\s*:\\s*\"([^\"]+)\"");
 
     private final SourceGamesPlugin plugin;
     private final AdminMenu admin;
-    private YamlConfiguration yaml;
+    private YamlConfiguration menuConfig;
 
     public MenuService(SourceGamesPlugin plugin) {
         this.plugin = plugin;
@@ -36,37 +46,43 @@ public final class MenuService implements Listener {
     }
 
     public void reload() {
-        yaml = YamlConfiguration.loadConfiguration(new File(plugin.getDataFolder(), "menu.yml"));
+        menuConfig = YamlConfiguration.loadConfiguration(new File(plugin.getDataFolder(), "menu.yml"));
     }
 
+    // ---------- Menú del jugador ----------
+
     public void openMain(Player p) {
-        ConfigurationSection root = yaml.getConfigurationSection("main");
+        ConfigurationSection root = menuConfig.getConfigurationSection("main");
         if (root == null) return;
-        MenuHolder holder = newMenu(root.getString("title", "SourceGames"), root.getInt("rows", 3));
+        MenuHolder holder = newMenu(plugin.messages().raw("gui.main.title"), root.getInt("rows", 3));
         ConfigurationSection items = root.getConfigurationSection("items");
         if (items != null) {
-            for (String key : items.getKeys(false)) {
-                ConfigurationSection it = items.getConfigurationSection(key);
-                if (it == null) continue;
-                int slot = it.getInt("slot", -1);
+            Object[] kv = stateKeys(p);
+            for (String id : items.getKeys(false)) {
+                ConfigurationSection def = items.getConfigurationSection(id);
+                if (def == null) continue;
+                int slot = def.getInt("slot", -1);
                 if (slot < 0 || slot >= holder.getInventory().getSize()) continue;
-                holder.getInventory().setItem(slot, buildYamlItem(p, it));
-                Consumer<Player> action = mainAction(key);
+                String key = "gui.main." + id;
+                ItemStack base = fromSection(def, Material.STONE);
+                holder.getInventory().setItem(slot, decorate(base, plugin.messages().raw(key + ".name"),
+                        plugin.messages().list(key + ".lore"), kv));
+                Consumer<Player> action = mainAction(id);
                 if (action != null) holder.on(slot, action);
             }
         }
         p.openInventory(holder.getInventory());
     }
 
-    private Consumer<Player> mainAction(String key) {
-        return switch (key) {
+    private Consumer<Player> mainAction(String id) {
+        return switch (id) {
             case "join" -> pl -> plugin.events().join(pl);
             case "leave" -> pl -> plugin.events().leave(pl);
-            case "top" -> pl -> pl.performCommand("games top");
-            case "profile" -> pl -> pl.performCommand("games profile");
             case "lobby" -> pl -> {
                 if (!plugin.sendToGlobalLobby(pl)) plugin.messages().send(pl, "no-global-lobby");
             };
+            case "top" -> pl -> pl.performCommand("games top");
+            case "profile" -> pl -> pl.performCommand("games profile");
             default -> null;
         };
     }
@@ -79,13 +95,22 @@ public final class MenuService implements Listener {
         admin.openHome(p);
     }
 
-    /** Crea un menú vacío con el fondo de relleno. */
+    // ---------- Construcción de menús ----------
+
+    /** Menú vacío con relleno. title es texto MiniMessage ya resuelto o con placeholders en kv. */
     public MenuHolder newMenu(String title, int rows, Object... kv) {
         MenuHolder holder = new MenuHolder();
         Inventory inv = Bukkit.createInventory(holder, rows * 9, plugin.messages().parse(title, kv));
         holder.setInventory(inv);
         ItemStack pane = item(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
         for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, pane);
+        return holder;
+    }
+
+    /** Menú de administración: cada clic vuelve a comprobar el permiso. */
+    public MenuHolder newAdminMenu(String title, int rows, Object... kv) {
+        MenuHolder holder = newMenu(title, rows, kv);
+        holder.setAdminOnly(true);
         return holder;
     }
 
@@ -103,35 +128,79 @@ public final class MenuService implements Listener {
         h.on(slot, left, right);
     }
 
-    /** Crea un ítem con nombre y lore en MiniMessage, sin cursiva. kv son placeholders de texto plano. */
+    /** Botón con nombre y lore del idioma: claves <key>.name y <key>.lore. Respeta buttons en menu.yml. */
+    public ItemStack keyed(Material def, String key, Object... kv) {
+        return decorate(icon(key, def), plugin.messages().raw(key + ".name"), plugin.messages().list(key + ".lore"), kv);
+    }
+
+    /** Botón con nombre del idioma y lore construido en código (líneas de texto por clave). */
+    public ItemStack dynamic(Material def, String key, List<String> lore, Object... kv) {
+        return decorate(icon(key, def), plugin.messages().raw(key + ".name"), lore, kv);
+    }
+
+    /** Botón con nombre y lore explícitos que también respeta gui-icons (clave del icono). */
+    public ItemStack customItem(Material def, String iconKey, String name, List<String> lore, Object... kv) {
+        return decorate(icon(iconKey, def), name, lore, kv);
+    }
+
+    /** Ítem simple con textos ya listos. */
     public ItemStack item(Material material, String name, List<String> lore, Object... kv) {
-        ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
+        return decorate(new ItemStack(material), name, lore, kv);
+    }
+
+    /** Texto del idioma sin etiquetas, útil como valor de placeholder. */
+    public String plainRaw(String key) {
+        return plugin.messages().plain(plugin.messages().raw(key));
+    }
+
+    private ItemStack decorate(ItemStack base, String name, List<String> lore, Object... kv) {
+        ItemMeta meta = base.getItemMeta();
         meta.displayName(plugin.messages().parse("<!italic>" + name, kv));
         List<Component> lines = new ArrayList<>();
         for (String line : lore) {
             lines.add(plugin.messages().parse("<!italic>" + line, kv).decoration(TextDecoration.ITALIC, false));
         }
         meta.lore(lines);
-        item.setItemMeta(meta);
-        return item;
+        base.setItemMeta(meta);
+        return base;
     }
 
-    private ItemStack buildYamlItem(Player viewer, ConfigurationSection s) {
-        String headOwner = s.getString("head");
-        Material material = headOwner != null ? Material.PLAYER_HEAD
-                : Material.matchMaterial(s.getString("icon", "STONE"));
-        ItemStack item = new ItemStack(material == null ? Material.STONE : material);
-        ItemMeta meta = item.getItemMeta();
-        if (meta instanceof SkullMeta skull) skull.setOwningPlayer(viewer);
-        Object[] kv = stateKeys(viewer);
-        meta.displayName(plugin.messages().parse("<!italic>" + s.getString("name", " "), kv));
-        List<Component> lore = new ArrayList<>();
-        for (String line : s.getStringList("lore")) {
-            lore.add(plugin.messages().parse("<!italic>" + line, kv).decoration(TextDecoration.ITALIC, false));
+    /** Icono de un botón: menu.yml -> buttons.<pantalla>.<botón> (la clave gui.admin.x se lee como admin.x). */
+    private ItemStack icon(String key, Material def) {
+        return fromSection(menuConfig.getConfigurationSection("buttons." + key.replaceFirst("^gui\\.", "")), def);
+    }
+
+    /** Icono desde una sección de menu.yml: texture (cabeza) tiene prioridad sobre material. */
+    private ItemStack fromSection(ConfigurationSection s, Material def) {
+        if (s != null) {
+            String texture = s.getString("texture", "");
+            if (texture != null && !texture.isBlank()) return head(texture.trim());
+            Material m = Material.matchMaterial(s.getString("material", ""));
+            if (m != null) return new ItemStack(m);
         }
-        meta.lore(lore);
-        item.setItemMeta(meta);
+        return new ItemStack(def);
+    }
+
+    /**
+     * Cabeza con textura. El valor es el base64 de la textura de Minecraft
+     * (el JSON con "textures" -> "SKIN" -> "url"). Si el valor no es válido, se usa una cabeza genérica.
+     */
+    public ItemStack head(String base64) {
+        ItemStack item = new ItemStack(Material.PLAYER_HEAD);
+        if (!(item.getItemMeta() instanceof SkullMeta skull)) return item;
+        try {
+            String json = new String(Base64.getDecoder().decode(base64), StandardCharsets.UTF_8);
+            Matcher m = SKIN_URL.matcher(json);
+            if (m.find()) {
+                PlayerProfile profile = Bukkit.createProfile(
+                        UUID.nameUUIDFromBytes(base64.getBytes(StandardCharsets.UTF_8)), "SourceGames");
+                profile.getTextures().setSkin(new URL(m.group(1)));
+                skull.setOwnerProfile(profile);
+            }
+        } catch (IllegalArgumentException | MalformedURLException ex) {
+            plugin.getLogger().warning("Textura de cabeza inválida en menu.yml: " + ex.getMessage());
+        }
+        item.setItemMeta(skull);
         return item;
     }
 
@@ -140,18 +209,24 @@ public final class MenuService implements Listener {
         return new Object[]{
                 "player", p.getName(),
                 "game", events.plainGameName(),
-                "state", events.phase().name(),
+                "phase", plugin.messages().raw("phase." + events.phase().name().toLowerCase()),
                 "count", events.participantCount(),
                 "max", events.maxPlayers(),
                 "seconds", events.secondsLeft()
         };
     }
 
+    // ---------- Clics ----------
+
     @EventHandler
     public void onClick(InventoryClickEvent e) {
         if (!(e.getView().getTopInventory().getHolder() instanceof MenuHolder h)) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p)) return;
+        if (h.adminOnly() && !p.hasPermission("sourcegames.admin")) {
+            p.closeInventory();
+            return;
+        }
         if (e.getClickedInventory() != e.getView().getTopInventory()) return;
         MenuHolder.Click click = h.at(e.getSlot());
         if (click == null) return;

@@ -26,6 +26,12 @@ public final class Arena {
     private final List<Location> spawns = new ArrayList<>();
     private final List<Location> checkpoints = new ArrayList<>();
     private BoundingBox bounds;
+    private final List<Warp> warps = new ArrayList<>();
+    private long bestMillis;
+    private String bestPlayer = "";
+
+    /** Teletransporte: al pisar cerca de 'from' el jugador aparece en 'to'. */
+    public record Warp(Location from, Location to, double radius) {}
 
     public Arena(String name, String gameId) {
         this.name = name;
@@ -53,6 +59,28 @@ public final class Arena {
     public void clearSpawns() { spawns.clear(); }
     public void addCheckpoint(Location loc) { checkpoints.add(loc.clone()); touchWorld(loc); }
     public void clearCheckpoints() { checkpoints.clear(); }
+
+    public List<Warp> warps() { return warps; }
+
+    public void addWarp(Location from, Location to) {
+        warps.add(new Warp(from.clone(), to.clone(), 1.0));
+        touchWorld(from);
+    }
+
+    public void clearWarps() { warps.clear(); }
+
+    /** Récord de tiempo en milisegundos (0 = sin récord). */
+    public long bestMillis() { return bestMillis; }
+
+    public String bestPlayer() { return bestPlayer; }
+
+    /** Guarda el tiempo si es mejor que el récord actual. */
+    public boolean offerRecord(String player, long millis) {
+        if (millis <= 0 || (bestMillis > 0 && millis >= bestMillis)) return false;
+        bestMillis = millis;
+        bestPlayer = player;
+        return true;
+    }
 
     /** Límites con dos esquinas (ambas incluidas). El límite máximo se extiende un bloque. */
     public void setBounds(Location a, Location b) {
@@ -134,6 +162,11 @@ public final class Arena {
         s.set("exit", exit);
         s.set("spawns", new ArrayList<>(spawns));
         s.set("checkpoints", new ArrayList<>(checkpoints));
+        List<java.util.Map<String, Object>> saved = new ArrayList<>();
+        for (Warp w : warps) saved.add(java.util.Map.of("from", w.from(), "to", w.to()));
+        s.set("warps", saved);
+        s.set("best-millis", bestMillis);
+        s.set("best-player", bestPlayer);
         if (bounds != null) {
             s.set("bounds-min", bounds.getMin());
             s.set("bounds-max", bounds.getMax());
@@ -153,6 +186,13 @@ public final class Arena {
         for (Object o : s.getList("checkpoints", List.of())) {
             if (o instanceof Location l) a.checkpoints.add(l);
         }
+        for (Object o : s.getList("warps", List.of())) {
+            if (o instanceof java.util.Map<?, ?> m && m.get("from") instanceof Location f && m.get("to") instanceof Location t) {
+                a.warps.add(new Warp(f, t, 1.0));
+            }
+        }
+        a.bestMillis = s.contains("best-millis") ? s.getLong("best-millis") : s.getInt("best-seconds", 0) * 1000L;
+        a.bestPlayer = s.getString("best-player", "");
         Vector min = s.getVector("bounds-min");
         Vector max = s.getVector("bounds-max");
         if (min != null && max != null) a.bounds = BoundingBox.of(min, max);

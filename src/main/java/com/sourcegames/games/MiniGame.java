@@ -64,12 +64,22 @@ public abstract class MiniGame {
         e.setCancelled(true);
     }
 
+    /** Romper bloques: sólo si allow-block-break está activado en games/<id>.yml. Se restaura al terminar. */
     public void onBlockBreak(Player p, BlockBreakEvent e) {
-        e.setCancelled(true);
+        if (!cfg.getBoolean("allow-block-break", false)) {
+            e.setCancelled(true);
+            return;
+        }
+        session.recordBlock(e.getBlock());
     }
 
+    /** Poner bloques: sólo si allow-block-place está activado en games/<id>.yml. Se restaura al terminar. */
     public void onBlockPlace(Player p, BlockPlaceEvent e) {
-        e.setCancelled(true);
+        if (!cfg.getBoolean("allow-block-place", false)) {
+            e.setCancelled(true);
+            return;
+        }
+        session.recordData(e.getBlockPlaced().getLocation(), e.getBlockReplacedState().getBlockData());
     }
 
     public void onDeath(Player p, PlayerDeathEvent e) {
@@ -92,6 +102,13 @@ public abstract class MiniGame {
     }
 
     public void onCleanup() {}
+
+    /** Teletransporta y limpia la caída y la velocidad. */
+    protected void resetTo(Player p, Location target) {
+        p.setFallDistance(0f);
+        p.setVelocity(new org.bukkit.util.Vector());
+        p.teleport(target);
+    }
 
     protected static boolean sameWorld(Location a, Location b) {
         return a.getWorld() != null && a.getWorld().equals(b.getWorld());

@@ -301,6 +301,7 @@ public final class EventManager {
         }
         PlayerSnapshot snap = plugin.pending().take(p.getUniqueId());
         if (snap != null && plugin.getConfig().getBoolean("session-recovery", true)) snap.restore(p);
+        plugin.rewards().deliverPending(p);
     }
 
     public GameSession sessionOf(Player p) {
@@ -310,6 +311,7 @@ public final class EventManager {
 
     /** Llamado por GameSession al cerrar una partida (ya restaurada). */
     public void onSessionClosed(MatchResult r) {
+        Arena closed = arena;
         session = null;
         resetIdle();
 
@@ -341,6 +343,16 @@ public final class EventManager {
                 plugin.messages().send(p, "rewards.received",
                         "amount", Math.round(reward.money()), "points", reward.points());
                 plugin.sounds().play(p, "reward");
+            }
+        }
+
+        boolean timed = "parkour".equals(r.gameId()) || "dropper".equals(r.gameId());
+        if (timed && !r.cancelled() && !r.winners().isEmpty() && closed != null) {
+            String best = nameOf(r.winners().get(0));
+            if (closed.offerRecord(best, r.millis())) {
+                plugin.arenas().save();
+                plugin.messages().broadcast("end.record", "arena", closed.name(),
+                        "time", TimeFormat.formatMillis(r.millis()), "player", best);
             }
         }
 
@@ -436,6 +448,8 @@ public final class EventManager {
     // ---- Accesores para GUI y PlaceholderAPI ----
 
     public Phase phase() { return phase; }
+    public Arena currentArena() { return arena; }
+    public GameSession currentSession() { return session; }
     public int secondsLeft() { return timer; }
     public int signupCount() { return signups.size(); }
     public int maxPlayers() { return arena == null ? 0 : capacity(); }

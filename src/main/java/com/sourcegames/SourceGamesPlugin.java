@@ -29,6 +29,8 @@ public final class SourceGamesPlugin extends JavaPlugin {
     private ArenaManager arenas;
     private GameRegistry games;
     private MenuService menus;
+    private com.sourcegames.core.WorldControl worldControl;
+    private com.sourcegames.core.HologramService holograms;
     private EventManager events;
 
     @Override
@@ -43,8 +45,11 @@ public final class SourceGamesPlugin extends JavaPlugin {
         games = new GameRegistry(this);
         menus = new MenuService(this);
         events = new EventManager(this);
+        worldControl = new com.sourcegames.core.WorldControl(this);
+        holograms = new com.sourcegames.core.HologramService(this);
 
         getServer().getPluginManager().registerEvents(new GameListener(this), this);
+        getServer().getPluginManager().registerEvents(new com.sourcegames.listener.ArenaGuardListener(this), this);
         getServer().getPluginManager().registerEvents(menus, this);
 
         GamesCommand command = new GamesCommand(this);
@@ -56,19 +61,27 @@ public final class SourceGamesPlugin extends JavaPlugin {
         }
 
         events.start();
+        worldControl.start();
+        holograms.start();
         getLogger().info("SourceGames habilitado con " + games.enabledIds().size() + " minijuegos activos.");
     }
 
     @Override
     public void onDisable() {
         if (events != null) events.shutdown();
+        if (holograms != null) holograms.stop();
+        if (worldControl != null) worldControl.stop();
         if (stats != null) stats.close();
     }
 
     private void saveDefaults() {
         saveDefaultConfig();
-        for (String file : new String[]{"messages.yml", "menu.yml", "sounds.yml", "cosmetics.yml", "rewards.yml", "arenas.yml"}) {
+        for (String file : new String[]{"menu.yml", "sounds.yml", "cosmetics.yml", "rewards.yml", "arenas.yml"}) {
             if (!new File(getDataFolder(), file).exists()) saveResource(file, false);
+        }
+        for (String lang : new String[]{"es", "en"}) {
+            String path = "lang/" + lang + ".yml";
+            if (!new File(getDataFolder(), path).exists()) saveResource(path, false);
         }
         for (String id : GameRegistry.IDS) {
             String path = "games/" + id + ".yml";
@@ -83,8 +96,11 @@ public final class SourceGamesPlugin extends JavaPlugin {
         rewards.reload();
         games.reload();
         menus.reload();
-        arenas.load();
+        // Recargar arenas reemplaza los objetos en uso: solo si no hay evento activo.
+        if (events.phase() == EventManager.Phase.IDLE) arenas.load();
         events.reloadCosmetics();
+        worldControl.start();
+        holograms.start();
     }
 
     /** Lobby global del servidor (config.yml: global-lobby). Null si no está puesto. */
@@ -102,6 +118,29 @@ public final class SourceGamesPlugin extends JavaPlugin {
         getConfig().set("global-lobby", null);
         saveConfig();
     }
+
+    /** Lobby (general o de arena) cuyo radio contiene la posición. Null si no está en ninguno. */
+    public Location lobbyAt(Location loc) {
+        if (loc.getWorld() == null) return null;
+        int r = Math.max(1, getConfig().getInt("lobby.radius", 25));
+        double limit = (double) r * r;
+        Location global = globalLobby();
+        if (global != null && loc.getWorld().equals(global.getWorld()) && global.distanceSquared(loc) <= limit) {
+            return global;
+        }
+        for (Arena a : arenas.all()) {
+            Location l = a.lobby();
+            if (l != null && loc.getWorld().equals(l.getWorld()) && l.distanceSquared(loc) <= limit) return l;
+        }
+        return null;
+    }
+
+    /** True si hay que proteger bloques en esa posición (lobby.protect). */
+    public boolean inProtectedLobby(Location loc) {
+        return getConfig().getBoolean("lobby.protect", true) && lobbyAt(loc) != null;
+    }
+
+    public com.sourcegames.core.HologramService holograms() { return holograms; }
 
     /** Lobby de una arena; si no tiene, el global. Null si no hay ninguno. */
     public Location lobbyFor(Arena arena) {

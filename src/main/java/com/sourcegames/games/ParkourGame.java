@@ -57,10 +57,11 @@ public final class ParkourGame extends MiniGame {
 
     @Override
     public void onFall(Player p) {
-        Location back = checkpoints.getOrDefault(p.getUniqueId(), session.arena().spawn(0));
-        p.setFallDistance(0f);
-        p.setVelocity(new Vector());
-        p.teleport(back);
+        switch (cfg.getString("fall-action", "checkpoint")) {
+            case "eliminate" -> session.eliminate(p);
+            case "spawn" -> resetTo(p, session.arena().spawn(0));
+            default -> resetTo(p, checkpoints.getOrDefault(p.getUniqueId(), session.arena().spawn(0)));
+        }
     }
 
     @Override

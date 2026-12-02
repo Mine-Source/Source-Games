@@ -13,15 +13,30 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
-/** Mensajes MiniMessage centralizados desde messages.yml. */
+/**
+ * Textos del plugin en varios idiomas (lang/es.yml, lang/en.yml).
+ * Lee primero el archivo editable de la carpeta del plugin y, si falta una clave,
+ * usa la del archivo incluido en el jar, y luego el inglés.
+ */
 public final class MessageService {
+
+    public static final List<String> SUPPORTED = List.of("es", "en");
 
     private final SourceGamesPlugin plugin;
     private final MiniMessage mini = MiniMessage.miniMessage();
-    private YamlConfiguration yaml;
+    private final Map<String, YamlConfiguration> bundled = new HashMap<>();
+    private YamlConfiguration current = new YamlConfiguration();
+    private String code = "es";
     private String prefix = "";
 
     public MessageService(SourceGamesPlugin plugin) {
@@ -30,11 +45,58 @@ public final class MessageService {
     }
 
     public void reload() {
-        yaml = YamlConfiguration.loadConfiguration(new File(plugin.getDataFolder(), "messages.yml"));
-        prefix = yaml.getString("prefix", "");
+        String configured = plugin.getConfig().getString("language", "es").toLowerCase(Locale.ROOT);
+        code = SUPPORTED.contains(configured) ? configured : "es";
+        File file = new File(plugin.getDataFolder(), "lang/" + code + ".yml");
+        current = file.exists() ? YamlConfiguration.loadConfiguration(file) : new YamlConfiguration();
+        prefix = raw("prefix");
     }
 
-    /** Parsea MiniMessage. Los pares clave/valor se insertan como texto plano (sin interpretar tags). */
+    /** Cambia el idioma del servidor y lo guarda en config.yml. */
+    public void setLanguage(String newCode) {
+        if (!SUPPORTED.contains(newCode)) return;
+        plugin.getConfig().set("language", newCode);
+        plugin.saveConfig();
+        reload();
+    }
+
+    public String languageCode() {
+        return code;
+    }
+
+    /** Nombre del idioma activo, escrito en su propio idioma. */
+    public String languageName() {
+        return raw("lang.name");
+    }
+
+    private YamlConfiguration bundled(String lang) {
+        return bundled.computeIfAbsent(lang, l -> {
+            try (InputStream in = plugin.getResource("lang/" + l + ".yml")) {
+                if (in != null) return YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
+            } catch (IOException ex) {
+                plugin.getLogger().warning("No se pudo leer lang/" + l + ".yml: " + ex.getMessage());
+            }
+            return new YamlConfiguration();
+        });
+    }
+
+    /** Texto crudo (MiniMessage sin procesar) de una clave. */
+    public String raw(String key) {
+        String value = current.getString(key);
+        if (value == null) value = bundled(code).getString(key);
+        if (value == null) value = bundled("en").getString(key);
+        return value != null ? value : "<red>[" + key + "]";
+    }
+
+    /** Lista de textos (por ejemplo, lore). Vacía si la clave no existe. */
+    public List<String> list(String key) {
+        List<String> value = current.getStringList(key);
+        if (value.isEmpty()) value = bundled(code).getStringList(key);
+        if (value.isEmpty()) value = bundled("en").getStringList(key);
+        return value;
+    }
+
+    /** Parsea MiniMessage. Los pares clave/valor se insertan como texto plano (no se interpretan tags). */
     public Component parse(String raw, Object... kv) {
         TagResolver.Builder builder = TagResolver.builder();
         builder.resolver(Placeholder.parsed("prefix", prefix));
@@ -44,26 +106,24 @@ public final class MessageService {
         return mini.deserialize(raw, builder.build());
     }
 
-    public Component get(String path, Object... kv) {
-        return parse(yaml.getString(path, "<red>[" + path + "]"), kv);
+    public Component get(String key, Object... kv) {
+        return parse(raw(key), kv);
     }
-
-    public List<String> list(String path) { return yaml.getStringList(path); }
 
     public String plain(String raw) {
         return PlainTextComponentSerializer.plainText().serialize(mini.deserialize(raw));
     }
 
-    public void send(CommandSender to, String path, Object... kv) {
-        to.sendMessage(get(path, kv));
+    public void send(CommandSender to, String key, Object... kv) {
+        to.sendMessage(get(key, kv));
     }
 
-    public void broadcast(String path, Object... kv) {
-        Bukkit.broadcast(get(path, kv));
+    public void broadcast(String key, Object... kv) {
+        Bukkit.broadcast(get(key, kv));
     }
 
-    public void title(Player p, String titlePath, String subtitlePath, Object... kv) {
-        p.showTitle(Title.title(get(titlePath, kv), get(subtitlePath, kv),
+    public void title(Player p, String titleKey, String subtitleKey, Object... kv) {
+        p.showTitle(Title.title(get(titleKey, kv), get(subtitleKey, kv),
                 Title.Times.times(Duration.ofMillis(300), Duration.ofSeconds(2), Duration.ofMillis(500))));
     }
 }

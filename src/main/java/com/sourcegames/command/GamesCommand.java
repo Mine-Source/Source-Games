@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/** Comando /games y sus subcomandos de jugador y administración. */
+/** Comando /games. Todos los textos salen de lang/*.yml. */
 public final class GamesCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBS = List.of("join", "leave", "lobby", "profile", "top", "admin", "help");
@@ -43,10 +43,10 @@ public final class GamesCommand implements CommandExecutor, TabCompleter {
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "join" -> asPlayer(sender, p -> plugin.events().join(p));
             case "leave" -> asPlayer(sender, p -> plugin.events().leave(p));
-            case "profile" -> asPlayer(sender, this::profile);
-            case "lobby" -> asPlayer(sender, pl -> {
-                if (!plugin.sendToGlobalLobby(pl)) plugin.messages().send(pl, "no-global-lobby");
+            case "lobby" -> asPlayer(sender, p -> {
+                if (!plugin.sendToGlobalLobby(p)) plugin.messages().send(p, "no-global-lobby");
             });
+            case "profile" -> asPlayer(sender, this::profile);
             case "top" -> top(sender, args);
             case "admin" -> admin(sender, args);
             default -> help(sender);
@@ -70,37 +70,40 @@ public final class GamesCommand implements CommandExecutor, TabCompleter {
         plugin.stats().profile(p.getUniqueId()).thenAccept(pr -> Bukkit.getScheduler().runTask(plugin, () -> {
             if (!p.isOnline()) return;
             plugin.messages().send(p, "stats.header");
-            plugin.messages().send(p, "stats.line", "label", "Partidas", "value", pr.played());
-            plugin.messages().send(p, "stats.line", "label", "Victorias", "value", pr.wins());
-            plugin.messages().send(p, "stats.line", "label", "Derrotas", "value", pr.losses());
-            plugin.messages().send(p, "stats.line", "label", "Puntuación", "value", pr.score());
-            plugin.messages().send(p, "stats.line", "label", "GamePoints", "value", pr.gamePoints());
-            plugin.messages().send(p, "stats.line", "label", "Racha actual", "value", pr.streak());
-            plugin.messages().send(p, "stats.line", "label", "Mejor racha", "value", pr.bestStreak());
+            line(p, "stats.label.played", pr.played());
+            line(p, "stats.label.wins", pr.wins());
+            line(p, "stats.label.losses", pr.losses());
+            line(p, "stats.label.score", pr.score());
+            line(p, "stats.label.points", pr.gamePoints());
+            line(p, "stats.label.streak", pr.streak());
+            line(p, "stats.label.best", pr.bestStreak());
         }));
+    }
+
+    private void line(Player p, String labelKey, Object value) {
+        plugin.messages().send(p, "stats.line", "label", plugin.messages().plain(plugin.messages().raw(labelKey)), "value", value);
     }
 
     private void top(CommandSender sender, String[] args) {
         String metric = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "wins";
         String gameId = args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : null;
         if (!METRICS.contains(metric)) {
-            say(sender, "<gray>Uso: /games top <wins|score|points|played> [minijuego]");
+            plugin.messages().send(sender, "cmd.top-usage");
             return;
         }
         if (gameId != null && !plugin.games().exists(gameId)) {
-            say(sender, "<red>Minijuego desconocido.");
+            plugin.messages().send(sender, "cmd.unknown-game");
             return;
         }
         plugin.stats().top(gameId, metric, 10).thenAccept(list -> Bukkit.getScheduler().runTask(plugin, () -> {
             plugin.messages().send(sender, "stats.header");
             if (list.isEmpty()) {
-                say(sender, "<gray>Aún no hay datos.");
+                plugin.messages().send(sender, "cmd.top-empty");
                 return;
             }
             int i = 1;
             for (StatsDatabase.TopEntry entry : list) {
-                plugin.messages().send(sender, "stats.line",
-                        "label", "#" + i++ + " " + entry.name(), "value", entry.value());
+                plugin.messages().send(sender, "stats.line", "label", "#" + i++ + " " + entry.name(), "value", entry.value());
             }
         }));
     }
@@ -112,71 +115,74 @@ public final class GamesCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 1) {
             if (sender instanceof Player p) plugin.menus().openAdmin(p);
-            else help(sender);
+            else plugin.messages().send(sender, "cmd.admin-usage");
             return;
         }
         switch (args[1].toLowerCase(Locale.ROOT)) {
-            case "start" -> adminStart(sender, args);
-            case "cancel" -> say(sender, plugin.events().adminCancel()
-                    ? "<green>Evento cancelado." : "<gray>No hay evento activo.");
+            case "start" -> {
+                Arena target = null;
+                if (args.length > 2) {
+                    target = plugin.arenas().get(args[2]);
+                    if (target == null) {
+                        plugin.messages().send(sender, "admin.arena.gone");
+                        return;
+                    }
+                }
+                plugin.messages().send(sender, plugin.events().adminStart(target)
+                        ? "admin.event.started" : "admin.event.start-failed");
+            }
+            case "cancel" -> plugin.messages().send(sender, plugin.events().adminCancel()
+                    ? "admin.event.cancelled" : "admin.event.none");
             case "toggle" -> toggle(sender, args);
             case "arena" -> arena(sender, args);
             case "reload" -> {
                 plugin.reloadAll();
-                say(sender, "<green>Configuración recargada.");
+                plugin.messages().send(sender, "admin.reloaded");
             }
-            default -> help(sender);
+            default -> plugin.messages().send(sender, "cmd.admin-usage");
         }
-    }
-
-    private void adminStart(CommandSender sender, String[] args) {
-        Arena target = null;
-        if (args.length > 2) {
-            target = plugin.arenas().get(args[2]);
-            if (target == null) {
-                say(sender, "<red>Arena no encontrada.");
-                return;
-            }
-        }
-        boolean ok = plugin.events().adminStart(target);
-        say(sender, ok ? "<green>Inscripciones abiertas." : "<red>No se puede iniciar ahora (evento activo o sin arenas listas).");
     }
 
     private void toggle(CommandSender sender, String[] args) {
-        if (args.length < 3 || !plugin.games().exists(args[2].toLowerCase(Locale.ROOT))) {
-            say(sender, "<gray>Uso: /games admin toggle <minijuego> <on|off>");
+        if (args.length < 3) {
+            plugin.messages().send(sender, "cmd.toggle-usage");
             return;
         }
         String id = args[2].toLowerCase(Locale.ROOT);
+        if (!plugin.games().exists(id)) {
+            plugin.messages().send(sender, "cmd.unknown-game");
+            return;
+        }
         if (args.length < 4) {
-            say(sender, "<gray>" + id + " está " + (plugin.games().isEnabled(id) ? "<green>activo" : "<red>inactivo"));
+            plugin.messages().send(sender, plugin.games().isEnabled(id)
+                    ? "cmd.toggle-status-on" : "cmd.toggle-status-off", "game", plugin.games().plainName(id));
             return;
         }
         boolean value = args[3].equalsIgnoreCase("on");
         plugin.games().setEnabled(id, value);
-        say(sender, "<green>" + id + " " + (value ? "activado." : "desactivado."));
+        plugin.messages().send(sender, value ? "admin.game.activated" : "admin.game.deactivated", "game", plugin.games().plainName(id));
     }
 
     private void arena(CommandSender sender, String[] args) {
         if (args.length < 3) {
-            say(sender, "<gray>Uso: /games admin arena <" + String.join("|", ARENA_SUBS) + "> [nombre] [valor]");
+            plugin.messages().send(sender, "cmd.arena-usage");
             return;
         }
         String op = args[2].toLowerCase(Locale.ROOT);
         ArenaManager am = plugin.arenas();
 
         if (op.equals("list")) {
-            if (am.all().isEmpty()) say(sender, "<gray>No hay arenas creadas.");
+            if (am.all().isEmpty()) plugin.messages().send(sender, "cmd.arena-list-empty");
             for (Arena a : am.all()) {
-                say(sender, "<gray>- <white><name></white> <dark_gray>(<game>)</dark_gray> "
-                                + (a.isReady() ? "<green>lista" : "<red>incompleta")
-                                + (a.enabled() ? "" : " <red>[desactivada]"),
-                        "name", a.name(), "game", a.gameId());
+                String state = plugin.messages().plain(plugin.messages().raw(
+                        a.isReady() ? "admin.arena.list-line-ready" : "admin.arena.list-line-missing"));
+                plugin.messages().send(sender, "cmd.arena-list-line",
+                        "name", a.name(), "game", plugin.games().plainName(a.gameId()), "state", state);
             }
             return;
         }
         if (args.length < 4) {
-            say(sender, "<red>Falta el nombre de la arena.");
+            plugin.messages().send(sender, "cmd.arena-name-missing");
             return;
         }
         String name = args[3];
@@ -184,65 +190,79 @@ public final class GamesCommand implements CommandExecutor, TabCompleter {
         if (op.equals("create")) {
             String game = args.length > 4 ? args[4].toLowerCase(Locale.ROOT) : "sumo";
             if (!plugin.games().exists(game)) {
-                say(sender, "<red>Minijuego desconocido.");
+                plugin.messages().send(sender, "cmd.unknown-game");
                 return;
             }
-            say(sender, am.create(name, game) ? "<green>Arena creada." : "<red>Ya existe una arena con ese nombre.");
+            plugin.messages().send(sender, am.create(name, game) ? "admin.arena.created" : "admin.arena.exists", "arena", name);
             return;
         }
         if (op.equals("delete")) {
-            say(sender, am.delete(name) ? "<green>Arena eliminada." : "<red>Arena no encontrada.");
+            plugin.messages().send(sender, am.delete(name) ? "admin.arena.deleted" : "admin.arena.gone", "arena", name);
             return;
         }
 
         Arena a = am.get(name);
         if (a == null) {
-            say(sender, "<red>Arena no encontrada.");
+            plugin.messages().send(sender, "admin.arena.gone");
             return;
         }
         switch (op) {
             case "setgame" -> {
-                if (args.length > 4 && plugin.games().exists(args[4].toLowerCase(Locale.ROOT))) {
-                    a.setGameId(args[4].toLowerCase(Locale.ROOT));
-                    am.save();
-                    say(sender, "<green>Minijuego asignado.");
-                } else {
-                    say(sender, "<red>Minijuego desconocido.");
+                String game = args.length > 4 ? args[4].toLowerCase(Locale.ROOT) : "";
+                if (!plugin.games().exists(game)) {
+                    plugin.messages().send(sender, "admin.arena.unknown-game");
+                    return;
                 }
+                a.setGameId(game);
+                am.save();
+                plugin.messages().send(sender, "admin.arena.game-set", "game", plugin.games().plainName(game));
             }
-            case "enable" -> { a.setEnabled(true); am.save(); say(sender, "<green>Arena activada."); }
-            case "disable" -> { a.setEnabled(false); am.save(); say(sender, "<yellow>Arena desactivada."); }
-            case "clearspawns" -> { a.clearSpawns(); am.save(); say(sender, "<green>Spawns eliminados."); }
+            case "enable", "disable" -> {
+                a.setEnabled(op.equals("enable"));
+                am.save();
+                plugin.messages().send(sender, op.equals("enable") ? "admin.arena.toggled-on" : "admin.arena.toggled-off");
+            }
+            case "clearspawns" -> {
+                a.clearSpawns();
+                am.save();
+                plugin.messages().send(sender, "admin.arena.spawns-cleared");
+            }
             default -> locationOp(sender, a, op);
         }
     }
 
     private void locationOp(CommandSender sender, Arena a, String op) {
         if (!(sender instanceof Player p)) {
-            say(sender, "<red>Este comando requiere un jugador.");
+            plugin.messages().send(sender, "player-only");
             return;
         }
         ArenaManager am = plugin.arenas();
         Location here = p.getLocation();
         switch (op) {
-            case "setlobby" -> { a.setLobby(here); am.save(); say(p, "<green>Lobby establecido."); }
-            case "setexit" -> { a.setExit(here); am.save(); say(p, "<green>Salida/meta establecida."); }
-            case "addspawn" -> { a.addSpawn(here); am.save(); say(p, "<green>Spawn añadido (" + a.spawns().size() + ")."); }
-            case "addcheckpoint" -> { a.addCheckpoint(here); am.save(); say(p, "<green>Checkpoint añadido."); }
-            case "pos1" -> { am.setPos1(p.getUniqueId(), here); say(p, "<green>Posición 1 guardada."); }
-            case "pos2" -> { am.setPos2(p.getUniqueId(), here); say(p, "<green>Posición 2 guardada."); }
+            case "setlobby" -> { a.setLobby(here); am.save(); plugin.messages().send(p, "admin.arena.lobby-set"); }
+            case "setexit" -> { a.setExit(here); am.save(); plugin.messages().send(p, "admin.arena.exit-set"); }
+            case "addspawn" -> {
+                a.addSpawn(here);
+                am.save();
+                plugin.messages().send(p, "admin.arena.spawn-added", "count", a.spawns().size());
+            }
+            case "addcheckpoint" -> { a.addCheckpoint(here); am.save(); plugin.messages().send(p, "admin.arena.checkpoint-added"); }
+            case "pos1" -> { am.setPos1(p.getUniqueId(), here); plugin.messages().send(p, "admin.arena.pos1-saved"); }
+            case "pos2" -> { am.setPos2(p.getUniqueId(), here); plugin.messages().send(p, "admin.arena.pos2-saved"); }
             case "setbounds" -> {
                 Location p1 = am.pos1(p.getUniqueId());
                 Location p2 = am.pos2(p.getUniqueId());
                 if (p1 == null || p2 == null) {
-                    say(p, "<red>Primero usa pos1 y pos2.");
-                    return;
+                    plugin.messages().send(p, "admin.arena.need-pos");
+                } else if (p1.getWorld() == null || !p1.getWorld().equals(p2.getWorld())) {
+                    plugin.messages().send(p, "admin.arena.pos-world");
+                } else {
+                    a.setBounds(p1, p2);
+                    am.save();
+                    plugin.messages().send(p, "admin.arena.bounds-ok");
                 }
-                a.setBounds(p1, p2);
-                am.save();
-                say(p, "<green>Límites establecidos.");
             }
-            default -> say(p, "<red>Operación desconocida.");
+            default -> plugin.messages().send(p, "cmd.unknown-op");
         }
     }
 
@@ -250,10 +270,6 @@ public final class GamesCommand implements CommandExecutor, TabCompleter {
         for (String line : plugin.messages().list("help")) {
             sender.sendMessage(plugin.messages().parse(line));
         }
-    }
-
-    private void say(CommandSender to, String raw, Object... kv) {
-        to.sendMessage(plugin.messages().parse(raw, kv));
     }
 
     @Override

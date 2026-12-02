@@ -15,6 +15,7 @@ public final class MenuHolder implements InventoryHolder {
 
     private final Map<Integer, Click> clicks = new HashMap<>();
     private Inventory inventory;
+    private boolean adminOnly;
 
     public void setInventory(Inventory inventory) { this.inventory = inventory; }
 
@@ -30,4 +31,8 @@ public final class MenuHolder implements InventoryHolder {
     }
 
     public Click at(int slot) { return clicks.get(slot); }
+
+    public boolean adminOnly() { return adminOnly; }
+
+    public void setAdminOnly(boolean adminOnly) { this.adminOnly = adminOnly; }
 }

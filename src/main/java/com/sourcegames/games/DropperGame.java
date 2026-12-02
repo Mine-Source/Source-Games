@@ -45,9 +45,10 @@ public final class DropperGame extends MiniGame {
 
     @Override
     public void onFall(Player p) {
-        p.setFallDistance(0f);
-        p.setVelocity(new Vector());
-        p.teleport(session.arena().spawn(0));
+        switch (cfg.getString("fall-action", "spawn")) {
+            case "eliminate" -> session.eliminate(p);
+            default -> resetTo(p, session.arena().spawn(0));
+        }
     }
 
     @Override

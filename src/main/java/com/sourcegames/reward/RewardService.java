@@ -11,6 +11,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.RegisteredServiceProvider;
 
 import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
@@ -25,9 +27,13 @@ public final class RewardService {
     private YamlConfiguration yaml;
     private Object economy;
     private Method depositMethod;
+    private final File pendingFile;
+    private final YamlConfiguration pending;
 
     public RewardService(SourceGamesPlugin plugin) {
         this.plugin = plugin;
+        this.pendingFile = new File(plugin.getDataFolder(), "data/pending-rewards.yml");
+        this.pending = YamlConfiguration.loadConfiguration(pendingFile);
         reload();
         hookVault();
     }
@@ -84,16 +90,57 @@ public final class RewardService {
         }
     }
 
+    /** Si el jugador está desconectado, los objetos se guardan y se entregan al volver a entrar. */
     private void giveItems(UUID id, List<Map<?, ?>> items) {
+        if (items.isEmpty()) return;
         Player p = Bukkit.getPlayer(id);
-        if (p == null) return;
+        if (p == null) {
+            storePending(id, items);
+            return;
+        }
         for (Map<?, ?> entry : items) {
-            Material material = Material.matchMaterial(String.valueOf(entry.get("material")));
-            if (material == null) continue;
-            int amount = entry.get("amount") instanceof Number n ? n.intValue() : 1;
-            p.getInventory().addItem(new ItemStack(material, amount))
-                    .values()
+            ItemStack stack = toStack(entry);
+            if (stack == null) continue;
+            p.getInventory().addItem(stack).values()
                     .forEach(left -> p.getWorld().dropItemNaturally(p.getLocation(), left));
+        }
+    }
+
+    private ItemStack toStack(Map<?, ?> entry) {
+        Material material = Material.matchMaterial(String.valueOf(entry.get("material")));
+        if (material == null) return null;
+        int amount = entry.get("amount") instanceof Number n ? n.intValue() : 1;
+        return new ItemStack(material, Math.max(1, amount));
+    }
+
+    private synchronized void storePending(UUID id, List<Map<?, ?>> items) {
+        List<Map<?, ?>> current = new ArrayList<>(pending.getMapList(id + ".items"));
+        current.addAll(items);
+        pending.set(id + ".items", current);
+        savePending();
+    }
+
+    /** Entrega los objetos que quedaron pendientes mientras el jugador estaba desconectado. */
+    public synchronized void deliverPending(Player p) {
+        List<Map<?, ?>> items = pending.getMapList(p.getUniqueId() + ".items");
+        if (items.isEmpty()) return;
+        for (Map<?, ?> entry : items) {
+            ItemStack stack = toStack(entry);
+            if (stack == null) continue;
+            p.getInventory().addItem(stack).values()
+                    .forEach(left -> p.getWorld().dropItemNaturally(p.getLocation(), left));
+        }
+        pending.set(p.getUniqueId().toString(), null);
+        savePending();
+        plugin.messages().send(p, "rewards.delivered");
+    }
+
+    private void savePending() {
+        try {
+            pendingFile.getParentFile().mkdirs();
+            pending.save(pendingFile);
+        } catch (IOException ex) {
+            plugin.getLogger().warning("No se pudieron guardar las recompensas pendientes: " + ex.getMessage());
         }
     }
 
