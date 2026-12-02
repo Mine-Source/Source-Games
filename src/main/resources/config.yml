@@ -1,0 +1,57 @@
+# Idioma de los textos: es o en. Se puede cambiar desde /games admin -> Idioma.
+language: es
+
+# SourceGames - configuración general
+
+events:
+  enabled: true
+  interval-min-minutes: 15
+  interval-max-minutes: 30
+  signup-seconds: 45
+  countdown-seconds: 5
+  # Capacidad máxima por evento (se limita además por la arena).
+  max-players: 32
+  # Mundos donde se pueden jugar eventos automáticos. Vacío = todos los mundos con arenas.
+  allowed-worlds: []
+
+lobby:
+  # safe: nadie recibe daño, hambre ni tira objetos en el lobby, y una caída al vacío devuelve al lobby.
+  safe: true
+  # true = nadie (excepto admins fuera de partida) rompe ni pone bloques cerca de un lobby.
+  protect: true
+  # Radio en bloques alrededor del lobby global y de cada lobby de arena.
+  radius: 25
+
+rewards:
+  multiplier: 1.0
+
+stats:
+  database-file: stats.db
+  # true = guardar en segundo plano. false = guardar en el hilo principal.
+  async: true
+
+# true = al volver a entrar, un jugador recupera su inventario y posición de una partida interrumpida.
+session-recovery: true
+
+# Barra de progreso del evento (color y estilo en cosmetics.yml).
+bossbar: true
+
+# true = registra en consola los cambios de fase del evento.
+debug: false
+
+# Hora y clima de los mundos de juego. Vacío en 'worlds' = los mundos con arenas.
+world-control:
+  enabled: true
+  # Hora del día en ticks: 0 amanecer, 6000 mediodía, 12000 atardecer, 18000 medianoche.
+  time: 6000
+  lock-time: true
+  # clear | rain | thunder
+  weather: clear
+  lock-weather: true
+  worlds: []
+
+# Hologramas de inicio y meta sobre cada arena lista.
+holograms:
+  enabled: true
+  # Altura sobre el punto (en bloques).
+  height: 2.6

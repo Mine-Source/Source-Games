@@ -1,0 +1,52 @@
+# ============================================================
+#  SourceGames - Sonidos
+#  sound: identificador de Minecraft (https://minecraft.wiki/w/Sounds.json)
+#  volume: 0.0 a 2.0 | pitch: 0.5 a 2.0 | enabled: true/false
+# ============================================================
+
+sounds:
+  announce:
+    sound: minecraft:block.bell.use
+    volume: 0.8
+    pitch: 1.0
+    enabled: true
+  signup:
+    sound: minecraft:entity.experience_orb.pickup
+    volume: 0.8
+    pitch: 1.2
+    enabled: true
+  countdown:
+    sound: minecraft:block.note_block.hat
+    volume: 0.9
+    pitch: 1.2
+    enabled: true
+  start:
+    sound: minecraft:entity.wither.spawn
+    volume: 0.4
+    pitch: 1.4
+    enabled: true
+  eliminated:
+    sound: minecraft:entity.player.hurt
+    volume: 0.9
+    pitch: 0.9
+    enabled: true
+  victory:
+    sound: minecraft:ui.toast.challenge_complete
+    volume: 1.0
+    pitch: 1.0
+    enabled: true
+  defeat:
+    sound: minecraft:entity.villager.no
+    volume: 0.9
+    pitch: 1.0
+    enabled: true
+  reward:
+    sound: minecraft:entity.player.levelup
+    volume: 0.7
+    pitch: 1.0
+    enabled: true
+  notify:
+    sound: minecraft:block.amethyst_block.chime
+    volume: 0.7
+    pitch: 1.0
+    enabled: true
