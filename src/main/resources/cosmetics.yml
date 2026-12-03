@@ -1,0 +1,10 @@
+# ============================================================
+#  SourceGames - Apariencia de la barra de progreso
+#  (los iconos de los menús están en menu.yml)
+# ============================================================
+
+bossbar:
+  # Colores: PINK, BLUE, RED, GREEN, YELLOW, PURPLE, WHITE
+  color: BLUE
+  # Estilos: SOLID, SEGMENTED_6, SEGMENTED_10, SEGMENTED_12, SEGMENTED_20
+  style: SOLID

@@ -1,0 +1,362 @@
+# ============================================================
+#  SourceGames - Idioma: Español
+#  Formato MiniMessage: https://docs.papermc.io/adventure/minimessage/format/
+#  Placeholders: <game> <arena> <count> <max> <seconds> <player> <winner> <points> <amount> <phase> <state> <missing> <name> <value> <label> <lang>
+# ============================================================
+
+lang:
+  name: "Español"
+
+prefix: "<gradient:#ff8a00:#ffd000><bold>SourceGames</bold></gradient> <dark_gray>»</dark_gray> "
+
+# ---------- Anuncios y partida ----------
+announce:
+  global: "<prefix><gradient:#00d2ff:#3a7bd5><bold><game></bold></gradient> <gray>abre inscripciones. Escribe <click:run_command:'/games join'><hover:show_text:'<green>Unirme al evento'><green><underlined>/games join</underlined></green></hover></click>"
+  global-title: "<gradient:#ff8a00:#ffd000><bold><game></bold></gradient>"
+  global-subtitle: "<gray>Inscripciones abiertas"
+
+signup:
+  joined: "<prefix><green>Te uniste a <white><game></white>. <gray>Plazas: <white><count>/<max></white>"
+  left: "<prefix><yellow>Saliste de la inscripción."
+  full: "<prefix><red>El evento está completo."
+  closed: "<prefix><red>Las inscripciones están cerradas."
+  already: "<prefix><yellow>Ya estás inscrito o participando."
+  not-enrolled: "<prefix><red>No estás inscrito en ningún evento."
+  minimum-not-met: "<prefix><red>No hubo suficientes jugadores para <game>. Evento cancelado."
+
+countdown:
+  action-bar: "<gradient:#ff5f6d:#ffc371><bold>Comienza en <seconds>s</bold></gradient>"
+
+start:
+  message: "<prefix><gradient:#00f260:#0575e6><bold>¡Que empiece <game>!</bold></gradient>"
+  title: "<gradient:#00f260:#0575e6><bold>¡VAMOS!</bold></gradient>"
+  subtitle: "<white><game></white>"
+
+eliminated: "<prefix><red>Quedaste eliminado de <game>. <gray>Puedes mirar desde aquí."
+
+end:
+  winner-title: "<gradient:#f7971e:#ffd200><bold>¡VICTORIA!</bold></gradient>"
+  winner-subtitle: "<yellow>+<points> GamePoints"
+  loser-title: "<gradient:#757f9a:#d7dde8><bold>Fin de la partida</bold></gradient>"
+  loser-subtitle: "<gray>Mejor suerte la próxima vez"
+  winner-broadcast: "<prefix><gold>🏆 <winner> ganó <game>.</gold>"
+  cancelled: "<prefix><red><game> fue cancelado."
+  timeout: "<prefix><red><game> superó el tiempo máximo y se canceló."
+  record: "<prefix><gradient:#f7971e:#ffd200><bold>★ Nuevo récord en <arena>: <time> por <player></bold></gradient>"
+
+rewards:
+  received: "<prefix><green>Recompensa: <gold>+<amount></gold> y <light_purple>+<points> GamePoints</light_purple>"
+  delivered: "<prefix><green>Recompensas pendientes entregadas."
+
+# ---------- Perfil y rankings ----------
+stats:
+  header: "<gradient:#4facfe:#00f2fe><bold>── Estadísticas ──</bold></gradient>"
+  line: "<gray><label>: <white><value>"
+  label:
+    played: "Partidas"
+    wins: "Victorias"
+    losses: "Derrotas"
+    score: "Puntuación"
+    points: "GamePoints"
+    streak: "Racha actual"
+    best: "Mejor racha"
+    rank: "Puesto"
+  empty: "<gray>Todavía no hay datos."
+
+phase:
+  idle: "Sin evento"
+  signup: "Inscripciones abiertas"
+  countdown: "Cuenta regresiva"
+  running: "En partida"
+
+state:
+  ready: "<green>✔ Lista para jugar"
+  missing: "<red>✖ Faltan: <missing>"
+  enabled: "<green>● Activada"
+  disabled: "<red>● Desactivada"
+  busy: "<yellow>● En uso ahora"
+  free: "<gray>● Libre"
+  set: "<green>✔ Puesto"
+  unset: "<gray>Sin poner"
+  active: "<green>✔ Activo"
+  inactive: "<red>✖ Desactivado"
+
+# ---------- Ayuda y errores ----------
+help:
+  - "<gradient:#ff8a00:#ffd000><bold>Comandos de SourceGames</bold></gradient>"
+  - "<yellow>/games</yellow> <gray>- menú principal"
+  - "<yellow>/games join</yellow> <gray>- inscribirse en el evento"
+  - "<yellow>/games leave</yellow> <gray>- salir de la inscripción"
+  - "<yellow>/games lobby</yellow> <gray>- ir al lobby general"
+  - "<yellow>/games profile</yellow> <gray>- tus estadísticas"
+  - "<yellow>/games top</yellow> <gray>- rankings"
+  - "<yellow>/games admin</yellow> <gray>- panel de administración"
+
+no-permission: "<prefix><red>No tienes permiso para hacer eso."
+player-only: "<prefix><red>Ese comando solo lo puede usar un jugador."
+no-global-lobby: "<prefix><red>No hay lobby general o estás en una partida."
+blocked: "<prefix><red>Esa acción no está permitida durante la partida."
+rewards-delivered-key: "<prefix><green>Recompensas pendientes entregadas."
+
+# ---------- Comandos ----------
+cmd:
+  top-usage: "<gray>Uso: <yellow>/games top <wins|score|points|played> [minijuego]"
+  top-empty: "<gray>Todavía no hay datos para ese ranking."
+  unknown-game: "<prefix><red>Minijuego desconocido."
+  admin-usage: "<gray>Uso: <yellow>/games admin <start|cancel|toggle|arena|reload></yellow>"
+  arena-usage: "<gray>Uso: <yellow>/games admin arena <create|delete|list|setgame|setlobby|setexit|addspawn|clearspawns|addcheckpoint|pos1|pos2|setbounds|enable|disable> [arena] [valor]"
+  arena-name-missing: "<prefix><red>Falta el nombre de la arena."
+  arena-list-empty: "<gray>No hay arenas creadas."
+  arena-list-line: "<gray>- <white><name></white> <dark_gray>(<game>)</dark_gray> <state>"
+  toggle-usage: "<gray>Uso: <yellow>/games admin toggle <minijuego> [on|off]"
+  toggle-status-on: "<gray><game> está <green>activo</green>."
+  toggle-status-off: "<gray><game> está <red>desactivado</red>."
+  player-required: "<prefix><red>Este comando requiere estar en el juego."
+  unknown-op: "<prefix><red>Operación desconocida."
+  start-usage: "<gray>Uso: <yellow>/games admin start [arena]"
+
+# ---------- Mensajes del panel de administración ----------
+admin:
+  reloaded: "<prefix><green>Configuración recargada."
+  lang-changed: "<prefix><green>Idioma cambiado a <white><lang></white>."
+  event:
+    started: "<prefix><green>Inscripciones abiertas. Los jugadores usan <yellow>/games</yellow>."
+    start-failed: "<prefix><red>No se puede iniciar: hay un evento activo o ninguna arena está lista."
+    cancelled: "<prefix><yellow>Evento cancelado."
+    none: "<prefix><gray>No hay un evento activo."
+    auto-on: "<prefix><green>Eventos automáticos activados."
+    auto-off: "<prefix><yellow>Eventos automáticos desactivados."
+  game:
+    activated: "<prefix><green><game> activado."
+    deactivated: "<prefix><yellow><game> desactivado."
+  lobby:
+    set: "<prefix><green>Lobby general establecido en tu posición."
+    cleared: "<prefix><yellow>Lobby general eliminado."
+  arena:
+    created: "<prefix><green>Arena <arena> creada."
+    exists: "<prefix><red>Ya existe una arena con ese nombre."
+    deleted: "<prefix><yellow>Arena <arena> eliminada."
+    delete-busy: "<prefix><red>No se puede borrar: la arena está en uso."
+    gone: "<prefix><red>Esa arena ya no existe."
+    busy: "<prefix><red>La arena está en uso. Espera a que termine el evento."
+    toggled-on: "<prefix><green>Arena activada."
+    toggled-off: "<prefix><yellow>Arena desactivada."
+    game-set: "<prefix><green>La arena ahora es de <game>."
+    start-ok: "<prefix><green>Inscripciones abiertas en <arena>."
+    start-fail: "<prefix><red>No se puede iniciar <arena>: está incompleta, desactivada, en uso o hay un evento activo."
+    need-pos: "<prefix><red>Guarda primero el Límite 1 y el Límite 2."
+    pos-world: "<prefix><red>Los dos límites deben estar en el mismo mundo."
+    bounds-ok: "<prefix><green>Límites aplicados."
+    spawn-added: "<prefix><green>Spawn agregado (<count> en total)."
+    spawns-cleared: "<prefix><yellow>Spawns eliminados."
+    exit-set: "<prefix><green>Meta puesta en tu posición."
+    lobby-set: "<prefix><green>Lobby de la arena puesto en tu posición."
+    checkpoint-added: "<prefix><green>Checkpoint agregado."
+    checkpoints-cleared: "<prefix><yellow>Checkpoints eliminados."
+    pos1-saved: "<prefix><green>Límite 1 guardado."
+    pos2-saved: "<prefix><green>Límite 2 guardado. Ahora usa <yellow>Aplicar límites</yellow>."
+    unknown-game: "<prefix><red>Minijuego desconocido."
+    warp-origin-set: "<prefix><green>Origen marcado. Ahora párate en el destino y usa el botón de destino."
+    warp-origin-cleared: "<prefix><yellow>Origen cancelado."
+    warp-need-origin: "<prefix><red>Primero marca el origen del teletransporte."
+    warp-added: "<prefix><green>Teletransporte creado."
+    warps-cleared: "<prefix><yellow>Teletransportes eliminados."
+    timing-changed: "<prefix><green>Ajuste guardado: <value>."
+    duration-changed: "<prefix><green>Duración de <arena>: <value>."
+    list-line-ready: "<green>lista"
+    list-line-missing: "<red>incompleta"
+
+# ---------- Menús ----------
+hologram:
+  start:
+    idle: "<gradient:#00d2ff:#3a7bd5><bold>▶  INICIO</bold></gradient>\n<white><game>\n<gray>Sin evento · <arena>"
+    open: "<gradient:#00f260:#0575e6><bold>▶  INICIO</bold></gradient>\n<white><game>\n<green>Inscripciones · <count>/<max>"
+    running: "<gradient:#ff8a00:#ffd000><bold>▶  INICIO</bold></gradient>\n<white><game>\n<yellow>En partida · <time> · <count> jugando"
+  exit:
+    idle: "<gradient:#f7971e:#ffd200><bold>⚑  META</bold></gradient>\n<gray><arena>\n<gold>★ Récord <best> · <holder>"
+    open: "<gradient:#f7971e:#ffd200><bold>⚑  META</bold></gradient>\n<green>Inscripciones abiertas\n<gold>★ Récord <best> · <holder>"
+    running: "<gradient:#f7971e:#ffd200><bold>⚑  META</bold></gradient>\n<yellow>En partida · <time>\n<gold>★ Récord <best> · <holder>"
+
+gui:
+  main:
+    title: "<gradient:#ff8a00:#ffd000><bold>SourceGames</bold></gradient>"
+    event:
+      name: "<aqua><bold>Evento</bold></aqua>"
+      lore: ["<gray>Minijuego: <white><game>", "<gray>Fase: <white><phase>", "<gray>Jugadores: <white><count>/<max>", "<gray>Tiempo: <white><seconds>s"]
+    join:
+      name: "<green><bold>Unirse</bold></green>"
+      lore: ["<gray>Inscríbete al evento actual"]
+    leave:
+      name: "<red><bold>Salir</bold></red>"
+      lore: ["<gray>Deja la inscripción"]
+    lobby:
+      name: "<light_purple><bold>Lobby</bold></light_purple>"
+      lore: ["<gray>Ir a la sala de espera general"]
+    top:
+      name: "<gold><bold>Rankings</bold></gold>"
+      lore: ["<gray>Los mejores jugadores"]
+    profile:
+      name: "<aqua><bold>Mi perfil</bold></aqua>"
+      lore: ["<gray>Victorias, partidas y GamePoints"]
+  common:
+    back:
+      name: "<gray>Volver"
+      lore: []
+    switch: "<yellow>Clic para cambiar"
+  admin:
+    title: "<gradient:#ff8a00:#ffd000><bold>Administración</bold></gradient>"
+    events:
+      name: "<aqua><bold>Eventos</bold></aqua>"
+      lore: ["<gray>Iniciar, cancelar y automáticos"]
+    arenas:
+      name: "<green><bold>Arenas</bold></green>"
+      lore: ["<gray>Crear y configurar los mapas"]
+    games:
+      name: "<gold><bold>Minijuegos</bold></gold>"
+      lore: ["<gray>Activar o desactivar modalidades"]
+    reload:
+      name: "<yellow><bold>Recargar</bold></yellow>"
+      lore: ["<gray>Vuelve a leer los archivos de configuración"]
+    lobby:
+      name: "<light_purple><bold>Lobby general</bold></light_purple>"
+      lore: ["<gray>Espera común para todo el servidor", "<gray>Estado: <status>", "<yellow>Clic izquierdo: ponerlo aquí", "<red>Clic derecho: quitarlo"]
+    language:
+      name: "<aqua><bold>Idioma</bold></aqua>"
+      lore: ["<gray>Actual: <white><lang></white>", "<yellow>Clic para cambiar"]
+    close:
+      name: "<red>Cerrar</red>"
+      lore: []
+  events:
+    title: "<gradient:#ff8a00:#ffd000><bold>Eventos</bold></gradient>"
+    timing:
+      name: "<aqua><bold>Tiempos</bold></aqua>"
+      lore: ["<gray>Inscripciones, cuenta regresiva e intervalos", "<yellow>Clic para ajustar"]
+    status:
+      name: "<aqua><bold>Estado</bold></aqua>"
+      lore: ["<gray>Fase: <white><phase>", "<gray>Minijuego: <white><game>", "<gray>Jugadores: <white><count>/<max>", "<gray>Tiempo restante: <white><seconds>s"]
+    start:
+      name: "<green><bold>Iniciar evento ahora</bold></green>"
+      lore: ["<gray>Elige una arena lista al azar.", "<gray>Los jugadores se inscriben con /games."]
+    cancel:
+      name: "<red><bold>Cancelar evento</bold></red>"
+      lore: ["<gray>Detiene el evento o las inscripciones."]
+    auto:
+      name: "<light_purple><bold>Eventos automáticos</bold></light_purple>"
+      lore: ["<state>", "<yellow>Clic para cambiar"]
+  games:
+    title: "<gradient:#ff8a00:#ffd000><bold>Minijuegos</bold></gradient>"
+  timing:
+    title: "<gradient:#ff8a00:#ffd000><bold>Tiempos</bold></gradient>"
+    signup:
+      name: "<aqua><bold>Inscripciones</bold></aqua>"
+      lore: ["<gray>Tiempo para inscribirse: <white><value>", "<yellow>Izq. +5 s · Der. -5 s"]
+    countdown:
+      name: "<gold><bold>Cuenta regresiva</bold></gold>"
+      lore: ["<gray>Antes de empezar: <white><value>", "<yellow>Izq. +1 s · Der. -1 s"]
+    interval-min:
+      name: "<green><bold>Intervalo mínimo</bold></green>"
+      lore: ["<gray>Entre eventos automáticos: <white><value>", "<yellow>Izq. +1 min · Der. -1 min"]
+    interval-max:
+      name: "<green><bold>Intervalo máximo</bold></green>"
+      lore: ["<gray>Entre eventos automáticos: <white><value>", "<yellow>Izq. +1 min · Der. -1 min"]
+  arenas:
+    title: "<gradient:#ff8a00:#ffd000><bold>Arenas</bold></gradient>"
+    item:
+      name: "<white><bold><arena></bold></white>"
+    new:
+      name: "<green><bold>+ Nueva arena</bold></green>"
+      lore: ["<gray>Elige el minijuego y listo."]
+    empty:
+      name: "<gray>No hay arenas todavía"
+      lore: ["<gray>Usa el botón verde para crear una."]
+  picker:
+    title: "<gradient:#ff8a00:#ffd000><bold>Elegir minijuego</bold></gradient>"
+    pick: "<yellow>Clic para elegir"
+  arena:
+    duration:
+      name: "<light_purple><bold>Duración</bold></light_purple>"
+      lore: ["<gray>Tiempo máximo de la partida: <white><value>", "<yellow>Izq. +30 s · Der. -30 s"]
+    warp-from:
+      name: "<light_purple><bold>Teletransporte: origen</bold></light_purple>"
+      lore: ["<gray>Párate sobre la placa o zona de origen.", "<status>", "<yellow>Clic: marcar el origen aquí", "<red>Clic derecho: cancelar origen"]
+    warp-to:
+      name: "<light_purple><bold>Teletransporte: destino</bold></light_purple>"
+      lore: ["<gray>Párate en el punto de llegada (puede estar más arriba).", "<gray>Creados: <white><count>", "<yellow>Clic: crear el teletransporte", "<red>Clic derecho: borrar todos"]
+    title: "<gradient:#ff8a00:#ffd000><bold>Arena</bold></gradient> <white><arena></white>"
+    info:
+      name: "<aqua><bold><arena></bold></aqua>"
+    lobby:
+      name: "<yellow><bold>Lobby</bold></yellow>"
+      lore: ["<gray>Donde esperan los jugadores antes de empezar.", "<gray>Opcional.", "<status>", "<yellow>Clic: ponerlo aquí"]
+    spawns:
+      name: "<aqua><bold>Spawns</bold></aqua>"
+      lore: ["<gray>Dónde aparecen los jugadores. Mínimo uno.", "<gray>Cantidad: <white><count>", "<yellow>Clic izquierdo: agregar aquí", "<red>Clic derecho: borrar todos"]
+    exit:
+      name: "<gold><bold>Meta / aterrizaje</bold></gold>"
+      lore: ["<gray>Obligatoria en Parkour y Dropper.", "<status>", "<yellow>Clic: ponerla aquí"]
+    checkpoints:
+      name: "<green><bold>Checkpoints</bold></green>"
+      lore: ["<gray>Solo Parkour. Al caer vuelves al último.", "<gray>Cantidad: <white><count>", "<yellow>Clic izquierdo: agregar aquí", "<red>Clic derecho: borrar todos"]
+    pos1:
+      name: "<white><bold>Límite 1</bold></white>"
+      lore: ["<gray>Parado en una esquina del área.", "<status>", "<yellow>Clic: guardar mi posición"]
+    pos2:
+      name: "<white><bold>Límite 2</bold></white>"
+      lore: ["<gray>Parado en la esquina opuesta.", "<status>", "<yellow>Clic: guardar mi posición"]
+    apply:
+      name: "<green><bold>Aplicar límites</bold></green>"
+      lore: ["<gray>Usa el Límite 1 y el Límite 2.", "<yellow>Clic para aplicar"]
+    toggle:
+      name: "<green><bold>Activada</bold></green>"
+      lore: ["<gray>Las arenas desactivadas no se usan en eventos.", "<yellow>Clic para cambiar"]
+    game:
+      name: "<light_purple><bold>Cambiar minijuego</bold></light_purple>"
+      lore: ["<gray>Juego actual: <white><game>", "<yellow>Clic para cambiar"]
+    start:
+      name: "<gold><bold>Iniciar esta arena</bold></gold>"
+      lore: ["<gray>Abre inscripciones aquí ahora."]
+    delete:
+      name: "<red><bold>Borrar arena</bold></red>"
+      lore: ["<gray>Borra la arena (no lo que construiste).", "<yellow>Haz clic dos veces para confirmar."]
+    delete-confirm:
+      name: "<red><bold>¿Seguro? Haz clic otra vez</bold></red>"
+      lore: ["<red>Clic de nuevo para borrar."]
+    line:
+      pos-saved: "<green>✔ Guardada"
+      pos-missing: "<gray>Sin guardar"
+      set: "<green>✔ Puesto"
+      unset: "<gray>Sin poner"
+      exit-required: "<red>Obligatoria en este minijuego"
+  line:
+    game: "<gray>Minijuego: <white><game>"
+    ready: "<green>✔ Lista para jugar"
+    missing: "<red>✖ Faltan: <missing>"
+    enabled: "<green>Activada"
+    disabled: "<red>Desactivada"
+    busy: "<yellow>En uso ahora"
+    free: "<gray>Libre"
+    open: "<yellow>Clic para configurar"
+    desc: "<gray><desc>"
+    state-on: "<green>✔ Activo"
+    state-off: "<red>✖ Desactivado"
+    action-on: "<yellow>Clic para activar"
+    action-off: "<yellow>Clic para desactivar"
+
+# ---------- Descripciones de minijuegos ----------
+game:
+  sumo:
+    desc: "Empuja a los rivales fuera de la plataforma."
+  knockback:
+    desc: "Todos contra todos con cetros de retroceso."
+  boxing:
+    desc: "1 contra 1: gana quien da más golpes."
+  parkour:
+    desc: "Carrera de obstáculos hasta la meta."
+  dropper:
+    desc: "Cae por los obstáculos hasta la zona de aterrizaje."
+  tntrun:
+    desc: "El suelo desaparece bajo tus pies. Último en pie gana."
+  spleef:
+    desc: "Rompe el suelo para que caigan los rivales."
+  blockparty:
+    desc: "Busca el color antes de que desaparezca el suelo."
