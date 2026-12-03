@@ -1,0 +1,166 @@
+package com.sourcegames.core;
+
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.potion.PotionEffect;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/** Estado original de un jugador antes de entrar a un evento. */
+public final class PlayerSnapshot {
+
+    private final ItemStack[] storage;
+    private final ItemStack[] armor;
+    private final ItemStack offHand;
+    private final double health;
+    private final int food;
+    private final float saturation;
+    private final int exp;
+    private final GameMode gameMode;
+    private final Location location;
+    private final boolean allowFlight;
+    private final boolean flying;
+    private final float walkSpeed;
+    private final float flySpeed;
+    private final List<PotionEffect> effects;
+
+    private PlayerSnapshot(ItemStack[] storage, ItemStack[] armor, ItemStack offHand, double health, int food,
+                           float saturation, int exp, GameMode gameMode, Location location, boolean allowFlight,
+                           boolean flying, float walkSpeed, float flySpeed, List<PotionEffect> effects) {
+        this.storage = storage;
+        this.armor = armor;
+        this.offHand = offHand;
+        this.health = health;
+        this.food = food;
+        this.saturation = saturation;
+        this.exp = exp;
+        this.gameMode = gameMode;
+        this.location = location;
+        this.allowFlight = allowFlight;
+        this.flying = flying;
+        this.walkSpeed = walkSpeed;
+        this.flySpeed = flySpeed;
+        this.effects = effects;
+    }
+
+    public static PlayerSnapshot capture(Player p) {
+        PlayerInventory inv = p.getInventory();
+        return new PlayerSnapshot(
+                copy(inv.getStorageContents()),
+                copy(inv.getArmorContents()),
+                cloneItem(inv.getItemInOffHand()),
+                Math.min(p.getHealth(), maxHealth(p)),
+                p.getFoodLevel(),
+                p.getSaturation(),
+                p.getTotalExperience(),
+                p.getGameMode(),
+                p.getLocation().clone(),
+                p.getAllowFlight(),
+                p.isFlying(),
+                p.getWalkSpeed(),
+                p.getFlySpeed(),
+                new ArrayList<>(p.getActivePotionEffects()));
+    }
+
+    public void restore(Player p) {
+        PlayerInventory inv = p.getInventory();
+        inv.clear();
+        inv.setStorageContents(copy(storage));
+        inv.setArmorContents(copy(armor));
+        inv.setItemInOffHand(cloneItem(offHand));
+
+        for (PotionEffect active : p.getActivePotionEffects()) {
+            p.removePotionEffect(active.getType());
+        }
+        for (PotionEffect effect : effects) {
+            p.addPotionEffect(effect);
+        }
+
+        p.setGameMode(gameMode);
+        p.setAllowFlight(allowFlight);
+        p.setFlying(flying && allowFlight);
+        p.setWalkSpeed(walkSpeed);
+        p.setFlySpeed(flySpeed);
+        p.setFoodLevel(food);
+        p.setSaturation(saturation);
+        p.setTotalExperience(exp);
+        p.setHealth(Math.min(health, maxHealth(p)));
+        if (location != null && location.getWorld() != null) {
+            p.teleport(location);
+        }
+    }
+
+    public void writeTo(ConfigurationSection s) {
+        s.set("storage", Arrays.asList(storage));
+        s.set("armor", Arrays.asList(armor));
+        s.set("offhand", offHand);
+        s.set("health", health);
+        s.set("food", food);
+        s.set("saturation", saturation);
+        s.set("exp", exp);
+        s.set("gamemode", gameMode.name());
+        s.set("location", location);
+        s.set("allow-flight", allowFlight);
+        s.set("flying", flying);
+        s.set("walk-speed", walkSpeed);
+        s.set("fly-speed", flySpeed);
+        s.set("effects", effects);
+    }
+
+    public static PlayerSnapshot readFrom(ConfigurationSection s) {
+        return new PlayerSnapshot(
+                toItems(s.getList("storage")),
+                toItems(s.getList("armor")),
+                (ItemStack) s.get("offhand"),
+                s.getDouble("health", 20.0),
+                s.getInt("food", 20),
+                (float) s.getDouble("saturation", 5.0),
+                s.getInt("exp", 0),
+                GameMode.valueOf(s.getString("gamemode", "SURVIVAL")),
+                (Location) s.get("location"),
+                s.getBoolean("allow-flight", false),
+                s.getBoolean("flying", false),
+                (float) s.getDouble("walk-speed", 0.2),
+                (float) s.getDouble("fly-speed", 0.1),
+                toEffects(s.getList("effects")));
+    }
+
+    private static double maxHealth(Player p) {
+        AttributeInstance attr = p.getAttribute(Attribute.MAX_HEALTH);
+        return attr == null ? 20.0 : attr.getValue();
+    }
+
+    private static ItemStack cloneItem(ItemStack item) {
+        return item == null ? null : item.clone();
+    }
+
+    private static ItemStack[] copy(ItemStack[] source) {
+        ItemStack[] out = new ItemStack[source.length];
+        for (int i = 0; i < source.length; i++) out[i] = cloneItem(source[i]);
+        return out;
+    }
+
+    private static ItemStack[] toItems(List<?> list) {
+        if (list == null) return new ItemStack[0];
+        ItemStack[] out = new ItemStack[list.size()];
+        for (int i = 0; i < out.length; i++) out[i] = (ItemStack) list.get(i);
+        return out;
+    }
+
+    private static List<PotionEffect> toEffects(List<?> list) {
+        List<PotionEffect> out = new ArrayList<>();
+        if (list == null) return out;
+        for (Object o : list) {
+            if (o instanceof PotionEffect e) out.add(e);
+        }
+        return out;
+    }
+}
