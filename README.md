@@ -30,6 +30,11 @@ Versiones anteriores tenían `sounds.yml`, `cosmetics.yml`, `rewards.yml` y `men
 4. **Verificar arena** (botón del detalle) te dice qué falta antes de abrir inscripciones.
 5. **Minijuegos**: activa los que quieras. **Eventos → Iniciar evento ahora**.
 
+## Validaciones
+- Una arena no se abre si le falta algo, si su juego está desactivado o si el mínimo de jugadores del juego es mayor que su capacidad. El motivo aparece en el panel y en la consola al arrancar.
+- Los valores fuera de rango (por ejemplo, la duración de una arena) se rechazan con un aviso; no se cambian en silencio.
+- `arenas.yml` se guarda en un archivo temporal, se verifica y solo entonces reemplaza al original. Si falla, el archivo anterior se conserva.
+
 ## Arenas
 Cada arena tiene: límites, spawns, lobby propio (opcional), meta, checkpoints, teletransportes, bloques peligrosos y duración propia.
 
@@ -91,3 +96,9 @@ Cada modo tiene su archivo en `games/`. Campos comunes: `enabled`, `name`, `min-
 
 ## Rendimiento
 Hologramas y hora/clima se actualizan cada pocos segundos. Los guardados de estadísticas van en segundo plano. Revisa `PRODUCCION.md` antes de abrir el servidor.
+
+## Migración de configuración a mano
+- Panel → **Migrar configuración**: la primera pulsación muestra la vista previa (hasta 10 cambios); la segunda la aplica.
+- Comando: `/games admin migrate` muestra la vista previa; `/games admin migrate apply` aplica los cambios.
+- Las claves que la versión nueva ya no usa se mueven a la sección `_obsolete` de cada archivo.
+
