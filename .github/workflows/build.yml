@@ -60,4 +60,3 @@ jobs:
             --title "SourceGames $TAG" \
             --target "$GITHUB_SHA" \
             --generate-notes
-
