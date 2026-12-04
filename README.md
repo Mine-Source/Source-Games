@@ -41,7 +41,6 @@ Cada arena tiene: límites, spawns, lobby propio (opcional), meta, checkpoints, 
 - **Duración:** botón *Duración* (±30 s). Si no la cambias, se usa la del juego.
 - **Teletransportes:** *Origen* (párate donde empieza) y *Destino* (donde aparece; puede estar en otro mundo o más arriba). Dentro de la partida, el jugador sigue jugando al cruzar.
 - **Bloques peligrosos:** *Bloque bajo mis pies* marca solo ese bloque; *Material bajo mis pies* marca todo ese tipo de bloque dentro de la arena. Qué pasa al pisarlos lo decide `on-hazard` en `games/<juego>.yml`: `none`, `checkpoint`, `spawn` o `eliminate`.
-- **Duplicar arena:** copia la arena completa con otro nombre (`extras.copy-arena`).
 
 ## Minijuegos
 Cada modo tiene su archivo en `games/`. Campos comunes: `enabled`, `name`, `min-players`, `max-players`, `max-duration-seconds`, `rewards-enabled`, `on-hazard`, y `rewards`.
@@ -81,7 +80,7 @@ Cada modo tiene su archivo en `games/`. Campos comunes: `enabled`, `name`, `min-
 - `bossbar.*`: color y estilo de la barra.
 - `world-control.*`: hora y clima fijos en los mundos de juego.
 - `holograms.*`: hologramas de inicio y meta.
-- `extras.copy-arena` y `extras.verify`: herramientas de administración.
+- `extras.verify`: botón de verificación de arenas.
 - `logs.enabled` y `backups.enabled`/`backups.keep`.
 - `language`: `es` o `en`.
 
@@ -89,6 +88,11 @@ Cada modo tiene su archivo en `games/`. Campos comunes: `enabled`, `name`, `min-
 - `logs/admin.log`: quién cambió qué (arenas, lobby, tiempos, juegos, idioma, eventos).
 - `logs/events.log`: resultado de cada partida (juego, arena, ganador, tiempo).
 - `backups/`: copia de `config.yml` y `arenas.yml` antes de cada cambio; se conservan las últimas `backups.keep`.
+
+## Comandos durante una partida
+- `match-commands.mode: all` (por defecto): solo se permiten los comandos de `allowed` (por defecto `/games`).
+- `match-commands.mode: listed`: se permiten todos, excepto los de `blocked` (por ejemplo `fly`, `tp`).
+- Los administradores con `sourcegames.admin` no tienen restricción.
 
 ## Comandos
 - `/games` menú · `/games join` · `/games leave` · `/games lobby` · `/games profile` · `/games top [métrica] [juego]`
