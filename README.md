@@ -89,6 +89,15 @@ Cada modo tiene su archivo en `games/`. Campos comunes: `enabled`, `name`, `min-
 - `logs/events.log`: resultado de cada partida (juego, arena, ganador, tiempo).
 - `backups/`: copia de `config.yml` y `arenas.yml` antes de cada cambio; se conservan las últimas `backups.keep`.
 
+## Reglas y horarios (panel)
+Desde `/games admin` → **Reglas y horarios**:
+- **Comandos en partida:** cambia el modo y marca o quita comandos de las listas. Puedes añadir uno propio escribiéndolo en el chat (sin barra). Escribe `cancelar` para salir.
+- **Hologramas:** elige si se ven solo durante la partida o siempre.
+- **Horarios fijos:** activa o desactiva los horarios, marca horas de 12:00 a 23:00 o escribe una hora (HH:mm).
+- **Sonidos:** activa o desactiva cada uno; clic derecho para probarlo.
+
+Validaciones: `/games` no se puede bloquear ni quitar de los permitidos; los horarios no se activan sin horas; las listas y horarios tienen tope; los nombres de comando y las horas se revisan antes de guardar.
+
 ## Comandos durante una partida
 - `match-commands.mode: all` (por defecto): solo se permiten los comandos de `allowed` (por defecto `/games`).
 - `match-commands.mode: listed`: se permiten todos, excepto los de `blocked` (por ejemplo `fly`, `tp`).
