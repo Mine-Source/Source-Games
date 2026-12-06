@@ -265,6 +265,15 @@ public final class BlockJournal {
             }
         } catch (IOException | RuntimeException ex) {
             plugin.blockRecovery("no se pudo guardar data/pending-blocks.yml: " + ex.getMessage());
+            // Si el journal deja de ser durable durante una partida, detenerla en el siguiente tick
+            // para restaurar los cambios en memoria y no seguir modificando el mundo sin respaldo.
+            if (plugin.events() != null && plugin.events().currentSession() != null) {
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (plugin.events() != null && plugin.events().currentSession() != null) {
+                        plugin.events().adminCancel();
+                    }
+                });
+            }
         }
     }
 
