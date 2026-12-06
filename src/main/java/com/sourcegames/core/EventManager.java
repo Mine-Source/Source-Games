@@ -282,8 +282,11 @@ public final class EventManager {
             return;
         }
         PlayerSnapshot snap = PlayerSnapshot.capture(p);
+        if (!plugin.pending().save(id, snap)) {
+            plugin.messages().send(p, "signup.closed");
+            return;
+        }
         signups.put(id, snap);
-        plugin.pending().save(id, snap);
         Location lobby = plugin.lobbyFor(arena);
         if (lobby != null) p.teleport(lobby);
         plugin.messages().send(p, "signup.joined", "game", plainGameName(),
