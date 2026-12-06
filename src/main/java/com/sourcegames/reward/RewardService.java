@@ -50,11 +50,13 @@ public final class RewardService {
             if (!pendingFile.isFile() || pendingFile.length() <= 0 || pendingFile.length() > MAX_PENDING_REWARDS_BYTES) {
                 pendingHealthy = false;
                 plugin.blockRecovery("data/pending-rewards.yml está vacío, no es un archivo o supera 32 MiB; se conserva sin modificar");
-            } else try {
-                pending.load(pendingFile);
-            } catch (IOException | InvalidConfigurationException ex) {
-                pendingHealthy = false;
-                plugin.blockRecovery("data/pending-rewards.yml está corrupto; se conserva para recuperación manual: " + ex.getMessage());
+            } else {
+                try {
+                    pending.load(pendingFile);
+                } catch (IOException | InvalidConfigurationException ex) {
+                    pendingHealthy = false;
+                    plugin.blockRecovery("data/pending-rewards.yml está corrupto; se conserva para recuperación manual: " + ex.getMessage());
+                }
             }
         }
         hookVault();
@@ -224,9 +226,17 @@ public final class RewardService {
     private boolean savePending() {
         if (!pendingHealthy) return false;
         try {
+            if (pending.getKeys(false).isEmpty()) {
+                if (!pendingFile.exists() || pendingFile.delete()) return true;
+                throw new IOException("no se pudo borrar el archivo de recompensas vacío");
+            }
             pendingFile.getParentFile().mkdirs();
             File tmp = new File(pendingFile.getParentFile(), pendingFile.getName() + ".tmp");
             pending.save(tmp);
+            if (tmp.length() <= 0 || tmp.length() > MAX_PENDING_REWARDS_BYTES) {
+                tmp.delete();
+                throw new IOException("pending-rewards.yml supera el límite de 32 MiB");
+            }
             try {
                 Files.move(tmp.toPath(), pendingFile.toPath(),
                         StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
