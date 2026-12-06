@@ -6,6 +6,9 @@ import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
 /** Snapshots de jugadores en partida, persistidos para recuperarlos tras un reinicio. */
@@ -47,7 +50,13 @@ public final class PendingStore {
     private void flush() {
         try {
             file.getParentFile().mkdirs();
-            yaml.save(file);
+            File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
+            yaml.save(tmp);
+            try {
+                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (IOException ex) {
             plugin.getLogger().warning("No se pudo guardar pending.yml: " + ex.getMessage());
         }
