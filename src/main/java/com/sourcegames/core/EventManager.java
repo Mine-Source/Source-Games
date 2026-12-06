@@ -341,14 +341,23 @@ public final class EventManager {
             plugin.messages().send(p, "eliminated", "game", s.game().plainName());
             return;
         }
-        PlayerSnapshot snap = plugin.pending().take(p.getUniqueId());
-        if (snap != null && plugin.getConfig().getBoolean("session-recovery", true)) {
-            snap.restore(p);
-            Location home = snap.location();
-            if (home == null || home.getWorld() == null || plugin.arenas().anyContaining(home) != null) {
-                Location lobby = plugin.globalLobby();
-                if (lobby != null) p.teleport(lobby);
+        PlayerSnapshot snap = plugin.pending().get(p.getUniqueId());
+        if (snap != null) {
+            if (plugin.getConfig().getBoolean("session-recovery", true)) {
+                try {
+                    snap.restore(p);
+                } catch (RuntimeException ex) {
+                    plugin.blockRecovery("no se pudo restaurar al jugador " + p.getUniqueId() + ": " + ex.getMessage());
+                    plugin.getLogger().severe("El snapshot de " + p.getUniqueId() + " se conserva para reintentar.");
+                    return;
+                }
+                Location home = snap.location();
+                if (home == null || home.getWorld() == null || plugin.arenas().anyContaining(home) != null) {
+                    Location lobby = plugin.globalLobby();
+                    if (lobby != null) p.teleport(lobby);
+                }
             }
+            plugin.pending().remove(p.getUniqueId());
         }
         plugin.rewards().deliverPending(p);
     }
