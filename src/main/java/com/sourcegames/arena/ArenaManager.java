@@ -119,7 +119,10 @@ public final class ArenaManager {
         for (Arena.Warp w : a.warps()) {
             if (w.from().getWorld() == null || w.to().getWorld() == null
                     || (a.world() == null || !a.world().equals(w.from().getWorld().getName()))
-                    || (hasBounds && !a.contains(w.from()))) {
+                    || (hasBounds && !a.contains(w.from()))
+                    || !Double.isFinite(w.to().getX()) || !Double.isFinite(w.to().getY())
+                    || !Double.isFinite(w.to().getZ())
+                    || org.bukkit.Bukkit.getWorld(w.to().getWorld().getName()) == null) {
                 out.add("warp");
                 break;
             }
