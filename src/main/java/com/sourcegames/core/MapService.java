@@ -206,7 +206,8 @@ public final class MapService {
         if (a.bounds() == null || a.world() == null) return false;
         File map = mapFile(a.name());
         File sig = sigFile(a.name());
-        if (!map.isFile() || map.length() <= 0 || map.length() > MAX_MAP_FILE_BYTES\n                || !sig.isFile() || sig.length() <= 0 || sig.length() > 1024) return false;
+        if (!map.isFile() || map.length() <= 0 || map.length() > MAX_MAP_FILE_BYTES
+                || !sig.isFile() || sig.length() <= 0 || sig.length() > 1024) return false;
         try {
             return signature(a).equals(Files.readString(sig.toPath(), StandardCharsets.UTF_8).trim());
         } catch (IOException | RuntimeException ex) {
