@@ -28,6 +28,7 @@ import java.util.Map;
 public final class BlockJournal {
 
     private static final int MAX_ATTEMPTS = 40;
+    private static final long MAX_JOURNAL_BYTES = 64L * 1024L * 1024L;
 
     private final SourceGamesPlugin plugin;
     private final File file;
@@ -88,6 +89,11 @@ public final class BlockJournal {
             return;
         }
 
+        if (!file.isFile() || file.length() <= 0 || file.length() > MAX_JOURNAL_BYTES) {
+            plugin.getLogger().severe("data/pending-blocks.yml está vacío, no es un archivo o supera 64 MiB. "
+                    + "Se conserva y se bloquean los eventos para evitar una recuperación parcial.");
+            return;
+        }
         YamlConfiguration yaml = new YamlConfiguration();
         try {
             yaml.load(file);
