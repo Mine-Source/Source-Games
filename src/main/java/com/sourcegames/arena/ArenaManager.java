@@ -140,7 +140,7 @@ public final class ArenaManager {
             } catch (ArithmeticException ex) {
                 floorArea = Long.MAX_VALUE;
             }
-            int maxFloorArea = Math.max(1, plugin.getConfig().getInt("maps.max-blocks", 300000));
+            int maxFloorArea = Math.max(1, Math.min(300000, plugin.getConfig().getInt("maps.max-blocks", 300000)));
             if (floorArea > maxFloorArea) {
                 out.add("bounds-too-large");
             } else {
