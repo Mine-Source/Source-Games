@@ -59,17 +59,20 @@ public final class Arena {
     public List<Location> spawns() { return spawns; }
     public List<Location> checkpoints() { return checkpoints; }
 
-    public void setExit(Location loc) { exit = loc.clone(); touchWorld(loc); }
-    public void addSpawn(Location loc) { spawns.add(loc.clone()); touchWorld(loc); }
+    public void setExit(Location loc) { touchWorld(loc); exit = loc.clone(); }
+    public void addSpawn(Location loc) { touchWorld(loc); spawns.add(loc.clone()); }
     public void clearSpawns() { spawns.clear(); }
-    public void addCheckpoint(Location loc) { checkpoints.add(loc.clone()); touchWorld(loc); }
+    public void addCheckpoint(Location loc) { touchWorld(loc); checkpoints.add(loc.clone()); }
     public void clearCheckpoints() { checkpoints.clear(); }
 
     public List<Warp> warps() { return warps; }
 
     public void addWarp(Location from, Location to) {
-        warps.add(new Warp(from.clone(), to.clone(), 1.0));
         touchWorld(from);
+        if (to == null || to.getWorld() == null) {
+            throw new IllegalArgumentException("El destino del warp debe pertenecer a un mundo cargado.");
+        }
+        warps.add(new Warp(from.clone(), to.clone(), 1.0));
     }
 
     public void clearWarps() { warps.clear(); }
@@ -85,8 +88,8 @@ public final class Arena {
     public void clearHazardMaterials() { hazardMaterials.clear(); }
 
     public void addHazardPoint(Location loc) {
-        hazardPoints.add(loc.toBlockLocation());
         touchWorld(loc);
+        hazardPoints.add(loc.toBlockLocation());
     }
 
     public void clearHazardPoints() { hazardPoints.clear(); }
@@ -138,6 +141,10 @@ public final class Arena {
         if (a == null || b == null || a.getWorld() == null || b.getWorld() == null
                 || !a.getWorld().equals(b.getWorld())) {
             throw new IllegalArgumentException("Los dos límites deben estar en el mismo mundo.");
+        }
+        if (!Double.isFinite(a.getX()) || !Double.isFinite(a.getY()) || !Double.isFinite(a.getZ())
+                || !Double.isFinite(b.getX()) || !Double.isFinite(b.getY()) || !Double.isFinite(b.getZ())) {
+            throw new IllegalArgumentException("Las coordenadas de los límites deben ser finitas.");
         }
         // El nuevo par de límites define el mundo de la arena; los puntos antiguos
         // de otros mundos quedarán marcados como inválidos por ArenaManager.problems().
