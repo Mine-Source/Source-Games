@@ -135,6 +135,11 @@ public final class PlayerSnapshot {
     }
 
     public static PlayerSnapshot readFrom(ConfigurationSection s) {
+        int totalExp = Math.max(0, s.getInt("exp", 0));
+        int savedLevel = s.contains("level") ? Math.max(0, s.getInt("level")) : levelFromTotal(totalExp);
+        float savedProgress = s.contains("exp-progress")
+                ? (float) Math.max(0.0, Math.min(0.999999, s.getDouble("exp-progress")))
+                : progressFromTotal(totalExp, savedLevel);
         return new PlayerSnapshot(
                 toItems(s.getList("storage")),
                 toItems(s.getList("armor")),
@@ -142,9 +147,9 @@ public final class PlayerSnapshot {
                 s.getDouble("health", 20.0),
                 s.getInt("food", 20),
                 (float) s.getDouble("saturation", 5.0),
-                Math.max(0, s.getInt("exp", 0)),
-                Math.max(0, s.getInt("level", 0)),
-                (float) Math.max(0.0, Math.min(1.0, s.getDouble("exp-progress", 0.0))),
+                totalExp,
+                savedLevel,
+                savedProgress,
                 Math.max(0, Math.min(8, s.getInt("held-slot", 0))),
                 safeGameMode(s.getString("gamemode", "SURVIVAL")),
                 s.get("location") instanceof Location location ? location : null,
@@ -153,6 +158,35 @@ public final class PlayerSnapshot {
                 (float) s.getDouble("walk-speed", 0.2),
                 (float) s.getDouble("fly-speed", 0.1),
                 toEffects(s.getList("effects")));
+    }
+
+    /** Compatibilidad con snapshots 1.4.1 y anteriores, que solo guardaban experiencia total. */
+    private static int levelFromTotal(int total) {
+        int level = 0;
+        int remaining = Math.max(0, total);
+        while (level < 21863) {
+            int needed = xpToNext(level);
+            if (remaining < needed) break;
+            remaining -= needed;
+            level++;
+        }
+        return level;
+    }
+
+    private static float progressFromTotal(int total, int level) {
+        int remaining = Math.max(0, total);
+        int current = 0;
+        for (int i = 0; i < level && i < 21863; i++) {
+            remaining -= xpToNext(i);
+            current++;
+        }
+        return Math.max(0f, Math.min(0.999999f, (float) Math.max(0, remaining) / xpToNext(current)));
+    }
+
+    private static int xpToNext(int level) {
+        if (level <= 15) return 2 * level + 7;
+        if (level <= 30) return 5 * level - 38;
+        return 9 * level - 158;
     }
 
     private static GameMode safeGameMode(String value) {
