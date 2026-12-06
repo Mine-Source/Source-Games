@@ -2,6 +2,7 @@ package com.sourcegames.core;
 
 import com.sourcegames.SourceGamesPlugin;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
@@ -17,29 +18,53 @@ public final class PendingStore {
     private final SourceGamesPlugin plugin;
     private final File file;
     private final YamlConfiguration yaml;
+    private boolean healthy = true;
 
     public PendingStore(SourceGamesPlugin plugin) {
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "data/pending.yml");
-        this.yaml = YamlConfiguration.loadConfiguration(file);
+        this.yaml = new YamlConfiguration();
+        if (file.exists()) {
+            try {
+                yaml.load(file);
+            } catch (IOException | InvalidConfigurationException ex) {
+                healthy = false;
+                plugin.blockRecovery("data/pending.yml está corrupto; se conserva para recuperación manual: " + ex.getMessage());
+            }
+        }
     }
 
-    public synchronized void save(UUID id, PlayerSnapshot snapshot) {
-        ConfigurationSection section = yaml.createSection(id.toString());
+    public synchronized boolean save(UUID id, PlayerSnapshot snapshot) {
+        if (!healthy) return false;
+        ConfigurationSection section = yaml.getConfigurationSection(id.toString());
+        if (section == null) section = yaml.createSection(id.toString());
         snapshot.writeTo(section);
-        flush();
+        return flush();
     }
+
+    public synchronized boolean isHealthy() { return healthy; }
 
     public synchronized boolean has(UUID id) {
         return yaml.contains(id.toString());
     }
 
     public synchronized PlayerSnapshot take(UUID id) {
+        if (!healthy) return null;
         ConfigurationSection section = yaml.getConfigurationSection(id.toString());
         if (section == null) return null;
-        PlayerSnapshot snapshot = PlayerSnapshot.readFrom(section);
+        PlayerSnapshot snapshot;
+        try {
+            snapshot = PlayerSnapshot.readFrom(section);
+        } catch (RuntimeException ex) {
+            healthy = false;
+            plugin.blockRecovery("no se pudo leer el snapshot de un jugador en pending.yml: " + ex.getMessage());
+            return null;
+        }
         yaml.set(id.toString(), null);
-        flush();
+        if (!flush()) {
+            // El archivo anterior aún contiene la copia. Mantener también la copia en memoria.
+            snapshot.writeTo(yaml.createSection(id.toString()));
+        }
         return snapshot;
     }
 
@@ -47,7 +72,8 @@ public final class PendingStore {
         take(id);
     }
 
-    private void flush() {
+    private boolean flush() {
+        if (!healthy) return false;
         try {
             file.getParentFile().mkdirs();
             File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
@@ -57,8 +83,11 @@ public final class PendingStore {
             } catch (AtomicMoveNotSupportedException ex) {
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
+            return true;
         } catch (IOException ex) {
-            plugin.getLogger().warning("No se pudo guardar pending.yml: " + ex.getMessage());
+            healthy = false;
+            plugin.blockRecovery("no se pudo guardar pending.yml: " + ex.getMessage());
+            return false;
         }
     }
 }
