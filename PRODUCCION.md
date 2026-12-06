@@ -8,6 +8,8 @@
 - [x] Arenas sucias/en regeneración y nombres inválidos: no se consideran utilizables.
 - [x] Teletransportes externos fuera de una partida: bloqueados por defecto.
 - [x] Guardado atómico de snapshots de jugador, recompensas pendientes y journal.
+- [x] Archivos de recuperación corruptos o no escribibles: se conservan, se informa el error y se bloquean nuevos eventos.
+- [x] Protección de arenas contra fuego, fluidos, crecimiento, pistones, explosiones y cambios de bloques por entidades.
 - [x] Cierre de SQLite endurecido para evitar cerrar la conexión mientras una tarea la utiliza.
 - [x] SQLite JDBC actualizado a 3.54.1.0.
 - [x] Workflow CI con permisos de lectura por defecto; solo el job de publicación recibe permiso de escritura.
@@ -54,7 +56,7 @@ La compilación y las comprobaciones del JAR validan el empaquetado, no sustituy
 - [ ] Revisar `plugins/SourceGames/logs/` y `plugins/SourceGames/backups/`.
 
 ## Comportamiento seguro y limitaciones
-- Si `data/pending-blocks.yml` está corrupto o contiene bloques que no se pueden restaurar, SourceGames conserva el archivo y mantiene bloqueados los eventos. No borres ese archivo: respáldalo y revisa la consola antes de intervenir.
+- Si `data/pending-blocks.yml`, `data/pending.yml` o `data/pending-rewards.yml` está corrupto o no se puede escribir, SourceGames conserva los datos, bloquea nuevos eventos y registra el error. No borres esos archivos: respáldalos y revisa la consola antes de intervenir.
 - Si un mundo referenciado por el journal no está cargado, la recuperación reintenta cada 10 segundos. Mientras tanto, no se inician eventos ni se regeneran mapas que puedan pisar esos cambios.
 - Las recompensas configuradas como `as: console` ejecutan comandos con permisos de consola. Configura únicamente comandos de confianza.
 - La entrega de recompensas pendientes es de tipo *al menos una vez*: un cierre abrupto en el instante entre la entrega y el borrado de la cola podría repetir una recompensa no idempotente. No uses comandos de recompensa que no toleren repetición si necesitas garantías de una sola ejecución.
