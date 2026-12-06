@@ -82,9 +82,17 @@ public final class PendingStore {
     private boolean flush() {
         if (!healthy) return false;
         try {
+            if (yaml.getKeys(false).isEmpty()) {
+                if (!file.exists() || file.delete()) return true;
+                throw new IOException("no se pudo borrar el archivo de snapshots vacío");
+            }
             file.getParentFile().mkdirs();
             File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
             yaml.save(tmp);
+            if (tmp.length() <= 0 || tmp.length() > MAX_PENDING_FILE_BYTES) {
+                tmp.delete();
+                throw new IOException("pending.yml supera el límite de 32 MiB");
+            }
             try {
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException ex) {
