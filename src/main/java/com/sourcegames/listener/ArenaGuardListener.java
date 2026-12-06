@@ -7,6 +7,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockFadeEvent;
+import org.bukkit.event.block.BlockFormEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockGrowEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
@@ -67,6 +68,11 @@ public final class ArenaGuardListener implements Listener {
     }
 
     @EventHandler
+    public void onForm(BlockFormEvent e) {
+        if (inArena(e.getBlock().getLocation())) e.setCancelled(true);
+    }
+
+    @EventHandler
     public void onGrow(BlockGrowEvent e) {
         if (inArena(e.getBlock().getLocation())) e.setCancelled(true);
     }
@@ -78,14 +84,23 @@ public final class ArenaGuardListener implements Listener {
 
     @EventHandler
     public void onPistonExtend(BlockPistonExtendEvent e) {
-        if (inArena(e.getBlock().getLocation())
-                || e.getBlocks().stream().anyMatch(b -> inArena(b.getLocation()))) e.setCancelled(true);
+        if (pistonTouchesArena(e.getBlock().getLocation(), e.getBlocks(), e.getDirection())) e.setCancelled(true);
     }
 
     @EventHandler
     public void onPistonRetract(BlockPistonRetractEvent e) {
-        if (inArena(e.getBlock().getLocation())
-                || e.getBlocks().stream().anyMatch(b -> inArena(b.getLocation()))) e.setCancelled(true);
+        if (pistonTouchesArena(e.getBlock().getLocation(), e.getBlocks(), e.getDirection())) e.setCancelled(true);
+    }
+
+    private boolean pistonTouchesArena(Location piston, java.util.List<org.bukkit.block.Block> moved,
+                                       org.bukkit.block.BlockFace direction) {
+        if (inArena(piston)) return true;
+        for (org.bukkit.block.Block block : moved) {
+            if (inArena(block.getLocation())
+                    || inArena(block.getRelative(direction).getLocation())
+                    || inArena(block.getRelative(direction.getOppositeFace()).getLocation())) return true;
+        }
+        return false;
     }
 
     @EventHandler
