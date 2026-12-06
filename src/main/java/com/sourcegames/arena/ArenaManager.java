@@ -127,6 +127,17 @@ public final class ArenaManager {
                 break;
             }
         }
+        if (hasBounds) {
+            for (Arena other : arenas.values()) {
+                if (other == a || other.bounds() == null || other.world() == null
+                        || a.world() == null || !a.world().equals(other.world())) continue;
+                if (a.bounds().overlaps(other.bounds())) {
+                    out.add("overlap");
+                    break;
+                }
+            }
+        }
+
         if (hasBounds && worldLoaded && List.of("tntrun", "spleef", "blockparty").contains(a.gameId())) {
             double width = Math.ceil(a.bounds().getWidthX());
             double depth = Math.ceil(a.bounds().getWidthZ());
