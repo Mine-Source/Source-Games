@@ -16,11 +16,12 @@ La compilación y las comprobaciones del JAR validan el empaquetado, no sustituy
 
 ## Instalación
 1. Usa Paper 1.21.11 y Java 21.
-2. Descarga `SourceGames-1.4.3.jar` desde la Release o extrae el JAR del artefacto de GitHub Actions.
-3. Copia el JAR a `plugins/` y arranca el servidor.
-4. Comprueba que la consola muestre `SourceGames 1.4.3 habilitado` sin excepciones del plugin.
-5. Vault es opcional para dinero; PlaceholderAPI es opcional para placeholders.
-6. En `/games admin`, configura el lobby general, crea arenas y pulsa **Verificar arena** antes de habilitarlas.
+2. **Migración de mapas 1.4.3:** vuelve a guardar los snapshots de todas las arenas con `reset-map: true` desde Administración antes de habilitarlas. Se corrigió el límite máximo exclusivo de las regiones; los snapshots antiguos se rechazan deliberadamente para no restaurar bloques fuera de la arena.
+3. Descarga `SourceGames-1.4.3.jar` desde la Release o extrae el JAR del artefacto de GitHub Actions.
+4. Copia el JAR a `plugins/` y arranca el servidor.
+5. Comprueba que la consola muestre `SourceGames 1.4.3 habilitado` sin excepciones del plugin.
+6. Vault es opcional para dinero; PlaceholderAPI es opcional para placeholders.
+7. En `/games admin`, configura el lobby general, crea arenas y pulsa **Verificar arena** antes de habilitarlas.
 
 ## Pruebas de aceptación antes de producción
 
