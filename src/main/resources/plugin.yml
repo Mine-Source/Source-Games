@@ -19,5 +19,5 @@ permissions:
     description: Permite administrar arenas, eventos y configuración.
     default: op
   sourcegames.bypass:
-    description: Permite entrar a eventos sin requisitos.
+    description: Permite inscribirse cuando el cupo configurado está lleno, hasta el número de spawns de la arena.
     default: op

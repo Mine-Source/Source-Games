@@ -77,7 +77,7 @@ public final class BlockPartyGame extends MiniGame {
             solid.add(b);
         }
         if (solid.isEmpty()) {
-            session.finishSoon(session.aliveIds());
+            session.finishSoon(List.of());
             return;
         }
         solid.get(random.nextInt(solid.size())).setType(target, false);
@@ -106,7 +106,8 @@ public final class BlockPartyGame extends MiniGame {
             }
         }
         if (remaining == 0) {
-            session.finishSoon(session.aliveIds());
+            // No queda ningún bloque del color: todos caen a la vez, así que es empate.
+            session.finishSoon(List.of());
             return;
         }
         Bukkit.getScheduler().runTaskLater(plugin, this::startRound, 40L);

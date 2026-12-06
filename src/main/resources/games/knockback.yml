@@ -12,6 +12,9 @@ max-players: 16
 max-duration-seconds: 240
 rewards-enabled: true
 
+# Regenerar el mapa desde el guardado al terminar (ver Guardar mapa en la arena).
+reset-map: false
+
 # Qué pasa al pisar un bloque peligroso (arena -> Bloques peligrosos):
 #   none | checkpoint | spawn | eliminate
 on-hazard: spawn

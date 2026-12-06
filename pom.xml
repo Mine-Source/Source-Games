@@ -6,7 +6,7 @@
 
     <groupId>com.sourcegames</groupId>
     <artifactId>SourceGames</artifactId>
-    <version>1.3.0</version>
+    <version>1.4.2</version>
     <packaging>jar</packaging>
 
     <name>SourceGames</name>
@@ -80,12 +80,22 @@
                         <goals><goal>shade</goal></goals>
                         <configuration>
                             <createDependencyReducedPom>false</createDependencyReducedPom>
-                            <relocations>
-                                <relocation>
-                                    <pattern>org.sqlite</pattern>
-                                    <shadedPattern>com.sourcegames.libs.sqlite</shadedPattern>
-                                </relocation>
-                            </relocations>
+                            <!-- SQLite no se relocaliza: el driver busca su librería nativa y su servicio JDBC
+                                 por nombres de paquete originales. ServicesResourceTransformer fusiona los
+                                 META-INF/services de todas las dependencias. -->
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                            </transformers>
                         </configuration>
                     </execution>
                 </executions>

@@ -134,6 +134,16 @@ public final class EventManager {
         return Math.min(arena.maxPlayers(), plugin.getConfig().getInt("events.max-players", 32));
     }
 
+    /** Límite absoluto de jugadores: el número de spawns reales de la arena (nunca se supera). */
+    private int hardCap() {
+        return arena == null ? 0 : Math.min(arena.spawns().size(), arena.maxPlayers());
+    }
+
+    /** Cupo para jugadores normales: el configurado, sin superar los spawns reales. */
+    private int normalLimit() {
+        return Math.min(capacity(), hardCap());
+    }
+
     private void debug(String msg) {
         if (plugin.getConfig().getBoolean("debug", false)) plugin.getLogger().info("[debug] " + msg);
     }
@@ -212,7 +222,7 @@ public final class EventManager {
     private void startSession() {
         Map<UUID, PlayerSnapshot> entries = new LinkedHashMap<>();
         for (Map.Entry<UUID, PlayerSnapshot> e : signups.entrySet()) {
-            if (entries.size() >= capacity()) break;
+            if (entries.size() >= hardCap()) break;
             if (Bukkit.getPlayer(e.getKey()) != null) entries.put(e.getKey(), e.getValue());
         }
         if (entries.size() < minPlayers()) {
@@ -254,7 +264,9 @@ public final class EventManager {
             plugin.messages().send(p, "signup.closed");
             return;
         }
-        if (signups.size() >= capacity()) {
+        boolean full = signups.size() >= normalLimit();
+        boolean bypass = full && p.hasPermission("sourcegames.bypass") && signups.size() < hardCap();
+        if (full && !bypass) {
             plugin.messages().send(p, "signup.full");
             return;
         }
@@ -405,7 +417,7 @@ public final class EventManager {
 
     private void resetIdle() {
         releaseSignups();
-        if (arena != null && session == null) arena.setBusy(false);
+        if (arena != null && session == null && !arena.resetting()) arena.setBusy(false);
         phase = Phase.IDLE;
         arena = null;
         nextIn = rollInterval();

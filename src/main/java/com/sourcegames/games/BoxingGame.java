@@ -31,8 +31,13 @@ public final class BoxingGame extends MiniGame {
         p.setSaturation(20f);
     }
 
+    /** Boxing es 1 contra 1: siempre 2 jugadores, sin importar lo que diga la configuración. */
+    @Override
+    public int maxPlayers() { return 2; }
+
     @Override
     public void onAttack(Player attacker, Player victim, EntityDamageByEntityEvent e) {
+        if (!session.isRunning() || !session.isAlive(attacker.getUniqueId()) || !session.isAlive(victim.getUniqueId())) return;
         int hits = session.addScore(attacker.getUniqueId(), 1);
         if (hits >= hitsToWin) {
             session.finishSoon(List.of(attacker.getUniqueId()));

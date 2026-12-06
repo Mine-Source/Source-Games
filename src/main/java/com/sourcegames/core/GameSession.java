@@ -56,6 +56,11 @@ public final class GameSession {
         running = true;
         startNanos = System.nanoTime();
         arena.setBusy(true);
+        resetMap = plugin.games().config(arena.gameId()).getBoolean("reset-map", false);
+        if (resetMap) {
+            arena.setDirty(true);
+            plugin.arenas().save();
+        }
         List<Player> players = new ArrayList<>();
         for (Map.Entry<UUID, PlayerSnapshot> e : entries.entrySet()) {
             Player p = Bukkit.getPlayer(e.getKey());
@@ -125,6 +130,9 @@ public final class GameSession {
         close(List.of(), true, reason);
     }
 
+    /** Este juego regenera el mapa al terminar (reset-map en games/<juego>.yml). */
+    private boolean resetMap;
+
     private void close(List<UUID> winners, boolean cancelled, String reason) {
         if (!running) return;
         running = false;
@@ -139,11 +147,23 @@ public final class GameSession {
     }
 
     private void restoreAll() {
+        Map<Location, BlockData> unrestored = new java.util.LinkedHashMap<>();
         for (Map.Entry<Location, BlockData> entry : changes.entrySet()) {
             Location loc = entry.getKey();
-            if (loc.getWorld() != null) loc.getBlock().setBlockData(entry.getValue(), false);
+            org.bukkit.World live = loc.getWorld() == null ? null : Bukkit.getWorld(loc.getWorld().getName());
+            if (live != null) {
+                live.getBlockAt(loc).setBlockData(entry.getValue(), false);
+            } else {
+                unrestored.put(loc, entry.getValue());
+            }
         }
         changes.clear();
+        if (unrestored.isEmpty()) {
+            plugin.journal().clearSession();
+        } else {
+            plugin.getLogger().warning(unrestored.size() + " bloques de un mundo descargado quedan pendientes de restaurar.");
+            plugin.journal().saveNow(unrestored);
+        }
 
         for (Map.Entry<UUID, PlayerSnapshot> entry : snapshots.entrySet()) {
             Player p = Bukkit.getPlayer(entry.getKey());
@@ -156,16 +176,22 @@ public final class GameSession {
         snapshots.clear();
         alive.clear();
         scores.clear();
-        arena.setBusy(false);
+        if (resetMap) {
+            plugin.maps().restore(arena, plugin.isShuttingDown(), null);
+        } else {
+            arena.setBusy(false);
+        }
     }
 
     /** Guarda el estado previo de una posición (para colocaciones). */
     public void recordData(org.bukkit.Location loc, BlockData data) {
         changes.putIfAbsent(loc.clone(), data.clone());
+        plugin.journal().sessionChanged(changes);
     }
 
     public void recordBlock(Block block) {
         changes.putIfAbsent(block.getLocation(), block.getBlockData().clone());
+        plugin.journal().sessionChanged(changes);
     }
 
     public int addScore(UUID id, int delta) {

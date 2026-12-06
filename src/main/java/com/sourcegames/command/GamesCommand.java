@@ -24,7 +24,7 @@ public final class GamesCommand implements CommandExecutor, TabCompleter {
     private static final List<String> SUBS = List.of("join", "leave", "lobby", "profile", "top", "admin", "help");
     private static final List<String> ADMIN_SUBS = List.of("start", "cancel", "toggle", "arena", "reload", "migrate", "help");
     private static final List<String> ARENA_SUBS = List.of("create", "delete", "list", "setgame",
-            "setexit", "addspawn", "clearspawns", "addcheckpoint", "pos1", "pos2", "setbounds", "enable", "disable");
+            "setexit", "savemap", "addspawn", "clearspawns", "addcheckpoint", "pos1", "pos2", "setbounds", "enable", "disable");
     private static final List<String> METRICS = List.of("wins", "score", "points", "played");
 
     private final SourceGamesPlugin plugin;
@@ -36,7 +36,10 @@ public final class GamesCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            if (sender instanceof Player p) plugin.menus().openMain(p);
+            if (sender instanceof Player p) {
+                if (p.hasPermission("sourcegames.use")) plugin.menus().openMain(p);
+                else plugin.messages().send(p, "no-permission");
+            }
             else plugin.messages().send(sender, "player-only");
             return true;
         }
@@ -47,7 +50,13 @@ public final class GamesCommand implements CommandExecutor, TabCompleter {
                 if (!plugin.sendToGlobalLobby(p)) plugin.messages().send(p, "no-global-lobby");
             });
             case "profile" -> asPlayer(sender, this::profile);
-            case "top" -> top(sender, args);
+            case "top" -> {
+                if (sender instanceof Player tp && !tp.hasPermission("sourcegames.use")) {
+                    plugin.messages().send(sender, "no-permission");
+                } else {
+                    top(sender, args);
+                }
+            }
             case "admin" -> admin(sender, args);
             default -> help(sender);
         }
@@ -150,7 +159,6 @@ public final class GamesCommand implements CommandExecutor, TabCompleter {
                 } else {
                     plugin.audit().admin(sender.getName(), "config.migrate", changes.size() + " cambios");
                     plugin.reloadAll();
-                    plugin.reloadAll();
                     plugin.messages().send(sender, "admin.migrate-done", "count", changes.size());
                 }
             }
@@ -209,7 +217,15 @@ public final class GamesCommand implements CommandExecutor, TabCompleter {
         String name = args[3];
 
         if (op.equals("create")) {
-            String game = args.length > 4 ? args[4].toLowerCase(Locale.ROOT) : "sumo";
+            if (!name.matches("[A-Za-z0-9_-]{1,32}")) {
+                plugin.messages().send(sender, "admin.arena.bad-name");
+                return;
+            }
+            if (args.length <= 4) {
+                plugin.messages().send(sender, "cmd.game-required");
+                return;
+            }
+            String game = args[4].toLowerCase(Locale.ROOT);
             if (!plugin.games().exists(game)) {
                 plugin.messages().send(sender, "cmd.unknown-game");
                 return;
@@ -219,6 +235,11 @@ public final class GamesCommand implements CommandExecutor, TabCompleter {
             return;
         }
         if (op.equals("delete")) {
+            com.sourcegames.arena.Arena target = am.get(name);
+            if (target != null && target.busy()) {
+                plugin.messages().send(sender, "admin.arena.delete-busy");
+                return;
+            }
             plugin.audit().admin(sender.getName(), "arena.delete", name);
             plugin.messages().send(sender, am.delete(name) ? "admin.arena.deleted" : "admin.arena.gone", "arena", name);
             return;
@@ -227,6 +248,10 @@ public final class GamesCommand implements CommandExecutor, TabCompleter {
         Arena a = am.get(name);
         if (a == null) {
             plugin.messages().send(sender, "admin.arena.gone");
+            return;
+        }
+        if (a != null && a.busy() && List.of("setgame", "enable", "disable", "clearspawns", "addspawn", "setexit", "addcheckpoint", "setbounds").contains(op)) {
+            plugin.messages().send(sender, "admin.arena.edit-busy");
             return;
         }
         switch (op) {
@@ -262,13 +287,27 @@ public final class GamesCommand implements CommandExecutor, TabCompleter {
         ArenaManager am = plugin.arenas();
         Location here = p.getLocation();
         switch (op) {
-            case "setexit" -> { a.setExit(here); am.save(); plugin.messages().send(p, "admin.arena.exit-set"); }
+            case "savemap" -> {
+                if (a.busy()) {
+                    plugin.messages().send(p, "admin.arena.map-busy");
+                } else {
+                    var r = plugin.maps().save(a);
+                    if (r.ok()) {
+                        plugin.audit().admin(p.getName(), "map.save", a.name() + " (" + r.blocks() + " bloques)");
+                        plugin.messages().send(p, "admin.arena.map-saved", "blocks", r.blocks());
+                    } else {
+                        plugin.messages().send(p, r.error(), "max", r.max());
+                    }
+                }
+            }
+            case "setexit" -> { if (!a.canPlace(here)) { plugin.messages().send(p, "admin.arena.outside-bounds"); return; } a.setExit(here); am.save(); plugin.messages().send(p, "admin.arena.exit-set"); }
             case "addspawn" -> {
+                if (!a.canPlace(here)) { plugin.messages().send(p, "admin.arena.outside-bounds"); return; }
                 a.addSpawn(here);
                 am.save();
                 plugin.messages().send(p, "admin.arena.spawn-added", "count", a.spawns().size());
             }
-            case "addcheckpoint" -> { a.addCheckpoint(here); am.save(); plugin.messages().send(p, "admin.arena.checkpoint-added"); }
+            case "addcheckpoint" -> { if (!a.canPlace(here)) { plugin.messages().send(p, "admin.arena.outside-bounds"); return; } a.addCheckpoint(here); am.save(); plugin.messages().send(p, "admin.arena.checkpoint-added"); }
             case "pos1" -> { am.setPos1(p.getUniqueId(), here); plugin.messages().send(p, "admin.arena.pos1-saved"); }
             case "pos2" -> { am.setPos2(p.getUniqueId(), here); plugin.messages().send(p, "admin.arena.pos2-saved"); }
             case "setbounds" -> {

@@ -97,6 +97,7 @@ blocked: "<prefix><red>That action is not allowed during a match."
 rewards-delivered-key: "<prefix><green>Your pending rewards have been delivered."
 
 cmd:
+  game-required: "<prefix><red>Specify the game: /games admin arena create <name> <game>."
   top-usage: "<gray>Usage: <yellow>/games top <wins|score|points|played> [game]"
   top-empty: "<gray>No data for that ranking yet."
   unknown-game: "<prefix><red>Unknown game."
@@ -171,6 +172,14 @@ admin:
     migrate-line: "<gray>· <change>"
     timing-limit: "<prefix><yellow>Already at the limit (<value>)."
     duration-limit: "<prefix><red>Duration must be between 30 s and 2 h."
+    bad-name: "<prefix><red>Invalid name: use only letters, numbers, _ or - (max 32)."
+    outside-bounds: "<prefix><red>That point is outside the arena boundaries."
+    map-saved: "<prefix><green>Map saved: <blocks> blocks."
+    map-too-big: "<prefix><red>The map has more than <max> blocks. Reduce the boundaries or raise maps.max-blocks."
+    map-no-bounds: "<prefix><red>Set the arena boundaries first."
+    map-busy: "<prefix><red>The map cannot be saved while the arena is in use."
+    map-io: "<prefix><red>The map could not be written. Check the console."
+    edit-busy: "<prefix><red>The arena is in a match: it cannot be changed now."
     timing-changed: "<prefix><green>Setting saved: <value>."
     duration-changed: "<prefix><green>Duration of <arena>: <value>."
     list-line-ready: "<green>ready"
@@ -258,6 +267,11 @@ input:
   cancelled: "<prefix><gray>Cancelled."
   timeout: "<prefix><gray>Time to type is over."
 
+map:
+  state:
+    ok: "up to date"
+    none: "not saved or outdated"
+
 verify:
   title: "<prefix><gradient:#00d2ff:#3a7bd5><bold>Checking <arena></bold></gradient>"
   ok: "<prefix><green>✔ All good. The arena can open sign-ups."
@@ -274,7 +288,17 @@ verify:
   bad-players: "<prefix><red>✖ The game's minimum players is larger than the arena capacity."
   busy: "<prefix><yellow>⚠ The arena is in use right now."
   no-global-lobby: "<prefix><red>✖ No general lobby is set. Set it in Administration -> General lobby."
+  config-error: "<prefix><red>✖ Game: <error>"
   item:
+    snapshot: "a saved map that is up to date (Save map)"
+    world: "the world loaded"
+    outside: "spawns or finish inside the boundaries"
+    spawns-few: "at least one spawn per minimum player"
+    floor: "a solid floor inside the boundaries"
+    world-not-allowed: "a world from events.allowed-worlds"
+    warp: "teleport destinations in a loaded world"
+    hazard-floor: "a dangerous block different from the floor"
+    config: "the game settings"
     players: "the game's minimum players (larger than the arena capacity)"
     game: "the game enabled"
     boundaries: "the boundaries"
@@ -456,6 +480,9 @@ gui:
     hazard-inventory:
       name: "<red><bold>Hazard: blocks in inventory</bold></red>"
       lore: ["<gray>Adds every block you carry.", "<gray>Materials: <white><count>", "<yellow>Click: add   <red>Right click: clear"]
+    save-map:
+      name: "<aqua><bold>Save map</bold></aqua>"
+      lore: ["<gray>Saves the map so it can be regenerated after each match.", "<gray>Status: <white><state>", "<yellow>Click to save"]
     warp-from:
       name: "<light_purple><bold>Teleport: origin</bold></light_purple>"
       lore: ["<gray>Stand on the plate or origin zone.", "<status>", "<yellow>Click: mark the origin here", "<red>Right click: cancel origin"]

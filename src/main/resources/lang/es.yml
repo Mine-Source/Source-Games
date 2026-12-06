@@ -101,6 +101,7 @@ rewards-delivered-key: "<prefix><green>Recompensas pendientes entregadas."
 
 # ---------- Comandos ----------
 cmd:
+  game-required: "<prefix><red>Indica el minijuego: /games admin arena create <nombre> <juego>."
   top-usage: "<gray>Uso: <yellow>/games top <wins|score|points|played> [minijuego]"
   top-empty: "<gray>Todavía no hay datos para ese ranking."
   unknown-game: "<prefix><red>Minijuego desconocido."
@@ -176,6 +177,14 @@ admin:
     migrate-line: "<gray>· <change>"
     timing-limit: "<prefix><yellow>Ya está en el límite (<value>)."
     duration-limit: "<prefix><red>La duración debe estar entre 30 s y 2 h."
+    bad-name: "<prefix><red>Nombre no válido: usa solo letras, números, _ o - (máx. 32)."
+    outside-bounds: "<prefix><red>Ese punto está fuera de los límites de la arena."
+    map-saved: "<prefix><green>Mapa guardado: <blocks> bloques."
+    map-too-big: "<prefix><red>El mapa tiene más de <max> bloques. Reduce los límites o sube maps.max-blocks."
+    map-no-bounds: "<prefix><red>Define primero los límites de la arena."
+    map-busy: "<prefix><red>No se puede guardar el mapa con la arena en uso."
+    map-io: "<prefix><red>No se pudo escribir el mapa. Revisa la consola."
+    edit-busy: "<prefix><red>La arena está en partida: no se puede cambiar ahora."
     timing-changed: "<prefix><green>Ajuste guardado: <value>."
     duration-changed: "<prefix><green>Duración de <arena>: <value>."
     list-line-ready: "<green>lista"
@@ -264,6 +273,11 @@ input:
   cancelled: "<prefix><gray>Cancelado."
   timeout: "<prefix><gray>Se acabó el tiempo para escribir."
 
+map:
+  state:
+    ok: "al día"
+    none: "sin guardar o desactualizado"
+
 verify:
   title: "<prefix><gradient:#00d2ff:#3a7bd5><bold>Verificación de <arena></bold></gradient>"
   ok: "<prefix><green>✔ Todo listo. La arena puede abrir inscripciones."
@@ -280,7 +294,17 @@ verify:
   bad-players: "<prefix><red>✖ El mínimo de jugadores del minijuego es mayor que la capacidad de la arena."
   busy: "<prefix><yellow>⚠ La arena está en uso ahora."
   no-global-lobby: "<prefix><red>✖ No hay lobby general puesto. Ponlo en Administración -> Lobby general."
+  config-error: "<prefix><red>✖ Juego: <error>"
   item:
+    snapshot: "un mapa guardado al día (Guardar mapa)"
+    world: "el mundo cargado"
+    outside: "spawns o meta dentro de los límites"
+    spawns-few: "al menos un spawn por jugador mínimo"
+    floor: "un suelo sólido dentro de los límites"
+    world-not-allowed: "un mundo de events.allowed-worlds"
+    warp: "destinos de teletransporte en un mundo cargado"
+    hazard-floor: "un bloque peligroso distinto del suelo"
+    config: "la configuración del juego"
     players: "el mínimo de jugadores (juego mayor que la capacidad de la arena)"
     game: "el juego activado"
     boundaries: "los límites"
@@ -462,6 +486,9 @@ gui:
     hazard-inventory:
       name: "<red><bold>Peligro: bloques del inventario</bold></red>"
       lore: ["<gray>Añade todos los bloques que llevas.", "<gray>Materiales: <white><count>", "<yellow>Clic: añadir   <red>Clic derecho: borrar"]
+    save-map:
+      name: "<aqua><bold>Guardar mapa</bold></aqua>"
+      lore: ["<gray>Guarda el mapa para regenerarlo tras cada partida.", "<gray>Estado: <white><state>", "<yellow>Clic para guardar"]
     warp-from:
       name: "<light_purple><bold>Teletransporte: origen</bold></light_purple>"
       lore: ["<gray>Párate sobre la placa o zona de origen.", "<status>", "<yellow>Clic: marcar el origen aquí", "<red>Clic derecho: cancelar origen"]

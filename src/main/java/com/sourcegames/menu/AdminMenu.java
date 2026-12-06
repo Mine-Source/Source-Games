@@ -1,6 +1,7 @@
 package com.sourcegames.menu;
 
 import com.sourcegames.SourceGamesPlugin;
+import com.sourcegames.core.MapService;
 import com.sourcegames.arena.Arena;
 import com.sourcegames.core.EventManager;
 import com.sourcegames.games.GameRegistry;
@@ -357,16 +358,16 @@ public final class AdminMenu {
 
         menus.button(h, 11, menus.keyed(Material.ARMOR_STAND, "gui.arena.spawns",
                         "count", a.spawns().size()),
-                pl -> edit(pl, name, x -> x.addSpawn(pl.getLocation()), "admin.arena.spawn-added"),
+                pl -> placeIn(pl, name, pl.getLocation(), x -> x.addSpawn(pl.getLocation()), "admin.arena.spawn-added"),
                 pl -> edit(pl, name, Arena::clearSpawns, "admin.arena.spawns-cleared"));
 
         menus.button(h, 12, menus.keyed(Material.TARGET, "gui.arena.exit",
                         "status", plainRaw(a.exit() != null ? "state.set" : (needsExit ? "gui.arena.line.exit-required" : "state.unset"))),
-                pl -> edit(pl, name, x -> x.setExit(pl.getLocation()), "admin.arena.exit-set"));
+                pl -> placeIn(pl, name, pl.getLocation(), x -> x.setExit(pl.getLocation()), "admin.arena.exit-set"));
 
         menus.button(h, 13, menus.keyed(Material.IRON_BARS, "gui.arena.checkpoints",
                         "count", a.checkpoints().size()),
-                pl -> edit(pl, name, x -> x.addCheckpoint(pl.getLocation()), "admin.arena.checkpoint-added"),
+                pl -> placeIn(pl, name, pl.getLocation(), x -> x.addCheckpoint(pl.getLocation()), "admin.arena.checkpoint-added"),
                 pl -> edit(pl, name, Arena::clearCheckpoints, "admin.arena.checkpoints-cleared"));
 
         menus.button(h, 19, menus.keyed(Material.LIGHT_BLUE_WOOL, "gui.arena.pos1",
@@ -474,7 +475,7 @@ public final class AdminMenu {
 
         // Bloques peligrosos: punto bajo los pies o material bajo los pies (para todo el material)
         menus.button(h, 30, menus.keyed(Material.TNT, "gui.arena.hazard-point", "count", a.hazardPoints().size()),
-                pl -> edit(pl, name, x -> x.addHazardPoint(pl.getLocation().clone().subtract(0, 1, 0)),
+                pl -> placeIn(pl, name, pl.getLocation().clone().subtract(0, 1, 0), x -> x.addHazardPoint(pl.getLocation().clone().subtract(0, 1, 0)),
                         "admin.arena.hazard-point-added"),
                 pl -> edit(pl, name, Arena::clearHazardPoints, "admin.arena.hazard-point-cleared"));
         menus.button(h, 32, menus.keyed(Material.MAGMA_BLOCK, "gui.arena.hazard-hand",
@@ -507,6 +508,9 @@ public final class AdminMenu {
                 pl -> edit(pl, name, Arena::clearHazardMaterials, "admin.arena.hazard-material-cleared"));
 
         // Herramientas: verificar y copiar (se activan en config.yml -> extras)
+        menus.button(h, 10, menus.keyed(Material.FILLED_MAP, "gui.arena.save-map",
+                        "state", plainRaw(plugin.maps().valid(a) ? "map.state.ok" : "map.state.none")),
+                pl -> saveMap(pl, name));
         if (plugin.getConfig().getBoolean("extras.verify", true)) {
             menus.button(h, 14, menus.keyed(Material.BOOK, "gui.arena.verify"), pl -> verify(pl, name));
         }
@@ -569,6 +573,7 @@ public final class AdminMenu {
             if (w.to().getWorld() == null) { say(p, "verify.warp-world-missing"); problems++; break; }
         }
         if (plugin.globalLobby() == null) say(p, "verify.no-global-lobby");
+        for (String error : plugin.games().validate(a.gameId())) say(p, "verify.config-error", "error", error);
         org.bukkit.configuration.file.YamlConfiguration game = plugin.games().config(a.gameId());
         if (game != null) {
             if (!game.getBoolean("enabled", true)) { say(p, "verify.game-disabled"); problems++; }
@@ -597,5 +602,34 @@ public final class AdminMenu {
             return;
         }
         edit(p, name, x -> x.setDurationSeconds(seconds), "admin.arena.duration-changed");
+    }
+
+    /** Coloca un punto solo si está dentro de los límites de la arena (si ya están definidos). */
+    private void placeIn(Player p, String name, Location loc, java.util.function.Consumer<Arena> change, String okKey) {
+        Arena a = plugin.arenas().get(name);
+        if (a != null && !a.canPlace(loc)) {
+            say(p, "admin.arena.outside-bounds");
+            openArenaDetail(p, name);
+            return;
+        }
+        edit(p, name, change, okKey);
+    }
+
+    /** Guarda el mapa actual de la arena para poder regenerarlo después de cada partida. */
+    private void saveMap(Player p, String name) {
+        Arena a = plugin.arenas().get(name);
+        if (a == null) return;
+        if (a.busy()) {
+            say(p, "admin.arena.map-busy");
+        } else {
+            MapService.SaveResult r = plugin.maps().save(a);
+            if (r.ok()) {
+                plugin.audit().admin(p.getName(), "map.save", name + " (" + r.blocks() + " bloques)");
+                say(p, "admin.arena.map-saved", "blocks", r.blocks());
+            } else {
+                say(p, r.error(), "max", r.max());
+            }
+        }
+        openArenaDetail(p, name);
     }
 }

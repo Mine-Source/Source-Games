@@ -54,9 +54,10 @@ public final class KnockbackGame extends MiniGame {
         // El daño y el retroceso son normales: no se cancela.
     }
 
+    /** Solo la caída puede eliminar en este modo; fuego, lava y asfixia se cancelan para evitar muertes injustas. */
     @Override
     public void onEnvironmentDamage(Player p, org.bukkit.event.entity.EntityDamageEvent e) {
-        // El daño ambiental está permitido en este modo.
+        if (e.getCause() != org.bukkit.event.entity.EntityDamageEvent.DamageCause.FALL) e.setCancelled(true);
     }
 
     @Override

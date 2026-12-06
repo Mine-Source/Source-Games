@@ -28,6 +28,8 @@ Esta wiki explica cómo instalar el plugin, crear arenas para cada minijuego, co
 
 ## 1. Requisitos e instalación
 
+**Versiones:** cada etiqueta `vX.Y.Z` (con la misma versión que `pom.xml`) crea una release. Una release publicada no se reemplaza: para cambiar algo, sube una versión nueva. Los pushes a `main` solo generan un artefacto de desarrollo.
+
 | Requisito | Versión |
 |---|---|
 | Servidor | Paper 1.21.11 |
@@ -106,7 +108,7 @@ Alias: `/sg` y `/sourcegames` funcionan igual que `/games`.
 |---|---|---|
 | `sourcegames.use` | todos | Usar `/games`, unirse, ver estadísticas |
 | `sourcegames.admin` | operadores | Panel, arenas, eventos y configuración. Los administradores no tienen límites de comandos durante una partida |
-| `sourcegames.bypass` | operadores | Entrar a eventos sin requisitos |
+| `sourcegames.bypass` | operadores | Inscribirse cuando el cupo configurado está lleno, hasta el número de spawns de la arena. Nunca supera los spawns |
 
 ---
 
@@ -660,6 +662,26 @@ El plugin no deja abrir una arena que no puede funcionar. Cada motivo aparece en
 - **Migración:** `/games admin migrate` muestra la vista previa; `apply` la aplica.
 
 ---
+
+## Mapas regenerables
+
+En juegos con `reset-map: true` (TNT Run, Spleef, Block Party), el mapa se regenera después de cada partida desde una copia guardada:
+
+1. Construye el mapa tal como debe estar al empezar y define los límites.
+2. Pulsa **Guardar mapa** en el detalle de la arena (o `/games admin arena savemap <nombre>`). Se guarda en `data/maps/`.
+3. Después de cada partida, el plugin regenera la región bloque a bloque, por tramos (`maps.restore-per-tick`), para no provocar lag.
+
+Reglas:
+- El mapa guardado vale solo mientras no cambien los límites ni el mundo. Si cambian, la arena no se abre hasta guardar de nuevo.
+- Mientras se regenera, la arena está ocupada.
+- Si el servidor se cierra o cae durante una partida, el mapa se regenera al arrancar.
+- `maps.max-blocks` limita el tamaño de un mapa (por defecto 300000 bloques).
+
+## Recuperación tras una caída
+
+Los bloques que una partida cambia se guardan en `data/pending-blocks.yml` (escritura como máximo cada 2 segundos). Si el servidor se cae a mitad de partida, al arrancar se restauran. Si el mundo de un bloque no está cargado, se reintenta cada 10 segundos durante unos 7 minutos. Si aún no se pudo, queda avisado en la consola y el archivo se conserva.
+
+Colocar spawns, meta, checkpoints o bloques peligrosos **fuera de los límites** está bloqueado en el panel y en los comandos.
 
 ## 16. Solución de problemas
 

@@ -31,6 +31,8 @@ public final class Arena {
     private final List<Warp> warps = new ArrayList<>();
     private long bestMillis;
     private int durationSeconds;
+    private boolean dirty;
+    private boolean resetting;
     private final Set<Material> hazardMaterials = EnumSet.noneOf(Material.class);
     private final List<Location> hazardPoints = new ArrayList<>();
     private String bestPlayer = "";
@@ -105,6 +107,17 @@ public final class Arena {
     /** Duración propia de la arena en segundos (0 = la del minijuego). */
     public int durationSeconds() { return durationSeconds; }
 
+    /** Región de la arena (límites). Null si no están definidos. */
+    public BoundingBox bounds() { return bounds; }
+
+    /** True si la partida cambió el mapa y aún no se regeneró (sobrevive a reinicios). */
+    public boolean dirty() { return dirty; }
+    public void setDirty(boolean dirty) { this.dirty = dirty; }
+
+    /** True mientras el mapa se está regenerando. */
+    public boolean resetting() { return resetting; }
+    public void setResetting(boolean resetting) { this.resetting = resetting; }
+
     public void setDurationSeconds(int seconds) { this.durationSeconds = seconds <= 0 ? 0 : Math.max(30, Math.min(7200, seconds)); }
 
     /** Récord de tiempo en milisegundos (0 = sin récord). */
@@ -160,12 +173,21 @@ public final class Arena {
         return enabled && !busy && isReady();
     }
 
+    /** Spawn número index (0 based). Sin posiciones repetidas: pedir un spawn inexistente es un error. */
     public Location spawn(int index) {
-        return spawns.get(Math.floorMod(index, spawns.size())).clone();
+        if (index < 0 || index >= spawns.size()) {
+            throw new IllegalStateException("La arena " + name + " no tiene el spawn " + index + " (hay " + spawns.size() + ").");
+        }
+        return spawns.get(index).clone();
     }
 
     public Location randomSpawn() {
         return spawns.get(ThreadLocalRandom.current().nextInt(spawns.size())).clone();
+    }
+
+    /** True si se puede colocar un punto aquí: sin límites todavía, cualquier punto; con límites, solo dentro. */
+    public boolean canPlace(Location loc) {
+        return bounds == null || contains(loc);
     }
 
     public boolean contains(Location loc) {
@@ -204,6 +226,7 @@ public final class Arena {
         s.set("warps", saved);
         s.set("best-millis", bestMillis);
         s.set("duration-seconds", durationSeconds);
+        s.set("map-dirty", dirty);
         List<String> mats = new ArrayList<>();
         for (Material m : hazardMaterials) mats.add(m.name());
         s.set("hazard-materials", mats);
@@ -233,6 +256,7 @@ public final class Arena {
             }
         }
         a.durationSeconds = s.getInt("duration-seconds", 0);
+        a.dirty = s.getBoolean("map-dirty", false);
         for (String m : s.getStringList("hazard-materials")) {
             Material mat = Material.matchMaterial(m);
             if (mat != null) a.hazardMaterials.add(mat);

@@ -116,6 +116,12 @@ match-commands:
   allowed: [games, sg, sourcegames]
   blocked: [fly, tp, tpa, tphere, home, back, spawn, msg, tell, kill]
 
+# Mapas regenerables (juegos con reset-map: true). Un mapa guardado no puede exceder max-blocks.
+maps:
+  max-blocks: 300000
+  # Bloques restaurados por tick (20 ticks = 1 segundo). Más bajo = menos lag, restauración más lenta.
+  restore-per-tick: 5000
+
 # Herramientas de administración.
 extras:
   verify: true

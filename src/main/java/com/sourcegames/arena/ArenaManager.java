@@ -41,6 +41,9 @@ public final class ArenaManager {
         if (root == null) return;
         for (String key : root.getKeys(false)) {
             ConfigurationSection s = root.getConfigurationSection(key);
+            if (!key.matches("[A-Za-z0-9_-]{1,32}")) {
+                plugin.getLogger().warning("Arena con nombre no válido en data/arenas.yml: '" + key + "'. Renómbrala (solo letras, números, _ y -).");
+            }
             if (s != null) arenas.put(key, Arena.load(key, s));
         }
     }
@@ -75,12 +78,54 @@ public final class ArenaManager {
         }
     }
 
-    /** Lo que impide abrir la arena: datos incompletos, mínimo de jugadores mayor que la capacidad, juego desactivado. */
+    /** Lo que impide abrir la arena. Lista vacía = lista para jugar. */
     public List<String> problems(Arena a) {
         List<String> out = new ArrayList<>(a.problems());
         YamlConfiguration game = plugin.games().config(a.gameId());
-        if (game.getInt("min-players", 2) > a.maxPlayers()) out.add("players");
+        int min = game.getInt("min-players", 2);
+        boolean hasBounds = !out.contains("boundaries");
+        boolean worldLoaded = a.world() != null && org.bukkit.Bukkit.getWorld(a.world()) != null;
+
+        if (min > a.maxPlayers()) out.add("players");
         if (!game.getBoolean("enabled", true)) out.add("game");
+        if (!plugin.games().validate(a.gameId()).isEmpty()) out.add("config");
+        if (game.getBoolean("reset-map", false) && !plugin.maps().valid(a)) out.add("snapshot");
+        if (a.world() != null && !worldLoaded) out.add("world");
+
+        List<String> allowed = plugin.getConfig().getStringList("events.allowed-worlds");
+        if (!allowed.isEmpty() && a.world() != null && !allowed.contains(a.world())) out.add("world-not-allowed");
+
+        if (a.spawns().size() < min) out.add("spawns-few");
+        if (hasBounds) {
+            boolean outside = a.exit() != null && !a.contains(a.exit());
+            for (Location sp : a.spawns()) {
+                if (!a.contains(sp)) outside = true;
+            }
+            if (outside) out.add("outside");
+        }
+        for (Arena.Warp w : a.warps()) {
+            if (w.to().getWorld() == null) {
+                out.add("warp");
+                break;
+            }
+        }
+        if (hasBounds && worldLoaded && List.of("tntrun", "spleef", "blockparty").contains(a.gameId())) {
+            org.bukkit.Material want = "spleef".equals(a.gameId())
+                    ? org.bukkit.Material.matchMaterial(game.getString("block-material", "")) : null;
+            boolean floor = false;
+            for (org.bukkit.block.Block b : a.floorBlocks()) {
+                org.bukkit.Material m = b.getType();
+                if (m.isSolid() && (want == null || m == want)) {
+                    floor = true;
+                    break;
+                }
+            }
+            if (!floor) out.add("floor");
+        }
+        if ("spleef".equals(a.gameId())) {
+            org.bukkit.Material floorMat = org.bukkit.Material.matchMaterial(game.getString("block-material", ""));
+            if (floorMat != null && a.hazardMaterials().contains(floorMat)) out.add("hazard-floor");
+        }
         return out;
     }
 
@@ -88,7 +133,7 @@ public final class ArenaManager {
     public Collection<Arena> all() { return arenas.values(); }
 
     public boolean create(String name, String gameId) {
-        if (arenas.containsKey(name)) return false;
+        if (name == null || !name.matches("[A-Za-z0-9_-]{1,32}") || arenas.containsKey(name)) return false;
         arenas.put(name, new Arena(name, gameId));
         save();
         return true;
@@ -97,6 +142,7 @@ public final class ArenaManager {
     public boolean delete(String name) {
         Arena removed = arenas.remove(name);
         if (removed == null) return false;
+        plugin.maps().delete(name);
         save();
         return true;
     }

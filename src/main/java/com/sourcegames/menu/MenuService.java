@@ -223,6 +223,10 @@ public final class MenuService implements Listener {
         if (!(e.getView().getTopInventory().getHolder() instanceof MenuHolder h)) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p)) return;
+        if (!p.hasPermission("sourcegames.use")) {
+            p.closeInventory();
+            return;
+        }
         if (h.adminOnly() && !p.hasPermission("sourcegames.admin")) {
             p.closeInventory();
             return;

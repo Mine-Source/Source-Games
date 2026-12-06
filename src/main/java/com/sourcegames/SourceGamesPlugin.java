@@ -6,7 +6,10 @@ import com.sourcegames.command.GamesCommand;
 import com.sourcegames.core.Alerts;
 import com.sourcegames.core.AuditLog;
 import com.sourcegames.core.Backups;
+import com.sourcegames.core.BlockJournal;
 import com.sourcegames.core.ChatInput;
+import com.sourcegames.core.ConfigValidator;
+import com.sourcegames.core.MapService;
 import com.sourcegames.core.ConfigMigrator;
 import com.sourcegames.core.EventManager;
 import com.sourcegames.core.HologramService;
@@ -39,6 +42,9 @@ public final class SourceGamesPlugin extends JavaPlugin {
     private SoundService sounds;
     private Alerts alerts;
     private ChatInput chat;
+    private BlockJournal journal;
+    private MapService maps;
+    private boolean shuttingDown;
     private PendingStore pending;
     private StatsDatabase stats;
     private RewardService rewards;
@@ -57,6 +63,8 @@ public final class SourceGamesPlugin extends JavaPlugin {
         sounds = new SoundService(this);
         alerts = new Alerts(this);
         chat = new ChatInput(this);
+        journal = new BlockJournal(this);
+        maps = new MapService(this);
         pending = new PendingStore(this);
         stats = new StatsDatabase(this);
         rewards = new RewardService(this);
@@ -86,6 +94,24 @@ public final class SourceGamesPlugin extends JavaPlugin {
                 getLogger().warning("Arena '" + a.name() + "' no se usará: " + String.join(", ", missing));
             }
         }
+        for (String id : GameRegistry.IDS) {
+            for (String error : games.validate(id)) {
+                getLogger().warning("Juego '" + id + "' con configuración inválida: " + error);
+            }
+        }
+        for (String error : new ConfigValidator(this).validate()) {
+            getLogger().warning("config.yml: " + error);
+        }
+        if (globalLobby() == null) {
+            getLogger().warning("No hay lobby general puesto: pónlo en Administración -> Lobby general.");
+        }
+        journal.startRecovery();
+        for (Arena a : arenas.all()) {
+            if (a.dirty() && games.config(a.gameId()).getBoolean("reset-map", false)) {
+                getLogger().warning("Regenerando el mapa de '" + a.name() + "' tras un cierre inesperado.");
+                maps.restore(a, false, null);
+            }
+        }
         events.start();
         worldControl.start();
         holograms.start();
@@ -95,6 +121,7 @@ public final class SourceGamesPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        shuttingDown = true;
         if (events != null) events.shutdown();
         if (holograms != null) holograms.stop();
         if (worldControl != null) worldControl.stop();
@@ -168,6 +195,9 @@ public final class SourceGamesPlugin extends JavaPlugin {
         events.reloadCosmetics();
         worldControl.start();
         holograms.start();
+        for (String error : new ConfigValidator(this).validate()) {
+            getLogger().warning("config.yml: " + error);
+        }
     }
 
     /** Guarda config.yml después de crear una copia de seguridad. */
@@ -236,6 +266,9 @@ public final class SourceGamesPlugin extends JavaPlugin {
     public SoundService sounds() { return sounds; }
     public Alerts alerts() { return alerts; }
     public ChatInput chat() { return chat; }
+    public BlockJournal journal() { return journal; }
+    public MapService maps() { return maps; }
+    public boolean isShuttingDown() { return shuttingDown; }
     public PendingStore pending() { return pending; }
     public StatsDatabase stats() { return stats; }
     public RewardService rewards() { return rewards; }

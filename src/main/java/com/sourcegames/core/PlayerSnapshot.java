@@ -98,9 +98,7 @@ public final class PlayerSnapshot {
         p.setSaturation(saturation);
         p.setTotalExperience(exp);
         p.setHealth(Math.min(health, maxHealth(p)));
-        if (location != null && location.getWorld() != null) {
-            p.teleport(location);
-        }
+        if (location != null && location.getWorld() != null) p.teleport(location);
     }
 
     public void writeTo(ConfigurationSection s) {

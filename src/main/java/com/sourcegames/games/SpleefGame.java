@@ -38,7 +38,7 @@ public final class SpleefGame extends MiniGame {
 
     @Override
     public void onBlockBreak(Player p, BlockBreakEvent e) {
-        if (e.getBlock().getType() != floorMaterial) {
+        if (!session.arena().contains(e.getBlock().getLocation()) || e.getBlock().getType() != floorMaterial) {
             e.setCancelled(true);
             return;
         }
