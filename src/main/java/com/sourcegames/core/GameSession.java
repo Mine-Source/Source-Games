@@ -166,7 +166,9 @@ public final class GameSession {
                             + "; su respaldo queda pendiente: " + restoreError);
                 }
             }
-            arena.setBusy(false);
+            // No reutilizar una arena cuyo mundo/mapa no pudo restaurarse.
+            arena.setBusy(true);
+            arena.setResetting(true);
         }
         plugin.events().onSessionClosed(new MatchResult(
                 game.id(), game.plainName(), List.copyOf(winners), List.copyOf(participants),
