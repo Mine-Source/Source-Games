@@ -57,12 +57,132 @@ jobs:
 
       - name: Comprobar el jar generado
         run: |
-          COUNT=$(ls target/SourceGames-*.jar 2>/dev/null | wc -l)
+          set -euo pipefail
+          COUNT=$(find target -maxdepth 1 -type f -name 'SourceGames-*.jar' | wc -l)
           if [ "$COUNT" -ne 1 ]; then
             echo "Se esperaba exactamente un jar SourceGames-*.jar y se encontraron $COUNT."
             ls -la target
             exit 1
           fi
+          JAR=$(find target -maxdepth 1 -type f -name 'SourceGames-*.jar' -print -quit)
+          jar tf "$JAR" > target/jar-contents.txt
+          grep -qx 'plugin.yml' < <(unzip -Z1 "$JAR")
+          grep -q '^com/sourcegames/SourceGamesPlugin.class
+      - name: Subir artefacto de desarrollo
+        uses: actions/upload-artifact@v4
+        with:
+          name: SourceGames-${{ steps.version.outputs.version }}-${{ github.sha }}
+          path: target/SourceGames-*.jar
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publicar release (solo etiquetas v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" target/SourceGames-*.jar \
+            --verify-tag \
+            --title "SourceGames $GITHUB_REF_NAME" \
+            --generate-notes
+ target/jar-contents.txt
+          grep -q '^org/sqlite/JDBC.class
+      - name: Subir artefacto de desarrollo
+        uses: actions/upload-artifact@v4
+        with:
+          name: SourceGames-${{ steps.version.outputs.version }}-${{ github.sha }}
+          path: target/SourceGames-*.jar
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publicar release (solo etiquetas v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" target/SourceGames-*.jar \
+            --verify-tag \
+            --title "SourceGames $GITHUB_REF_NAME" \
+            --generate-notes
+ target/jar-contents.txt
+          grep -q '^config.yml
+      - name: Subir artefacto de desarrollo
+        uses: actions/upload-artifact@v4
+        with:
+          name: SourceGames-${{ steps.version.outputs.version }}-${{ github.sha }}
+          path: target/SourceGames-*.jar
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publicar release (solo etiquetas v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" target/SourceGames-*.jar \
+            --verify-tag \
+            --title "SourceGames $GITHUB_REF_NAME" \
+            --generate-notes
+ target/jar-contents.txt
+          grep -q '^games/parkour.yml
+      - name: Subir artefacto de desarrollo
+        uses: actions/upload-artifact@v4
+        with:
+          name: SourceGames-${{ steps.version.outputs.version }}-${{ github.sha }}
+          path: target/SourceGames-*.jar
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publicar release (solo etiquetas v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" target/SourceGames-*.jar \
+            --verify-tag \
+            --title "SourceGames $GITHUB_REF_NAME" \
+            --generate-notes
+ target/jar-contents.txt
+          grep -q '^lang/es.yml
+      - name: Subir artefacto de desarrollo
+        uses: actions/upload-artifact@v4
+        with:
+          name: SourceGames-${{ steps.version.outputs.version }}-${{ github.sha }}
+          path: target/SourceGames-*.jar
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publicar release (solo etiquetas v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" target/SourceGames-*.jar \
+            --verify-tag \
+            --title "SourceGames $GITHUB_REF_NAME" \
+            --generate-notes
+ target/jar-contents.txt
+          grep -q '^menus.yml
+      - name: Subir artefacto de desarrollo
+        uses: actions/upload-artifact@v4
+        with:
+          name: SourceGames-${{ steps.version.outputs.version }}-${{ github.sha }}
+          path: target/SourceGames-*.jar
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publicar release (solo etiquetas v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" target/SourceGames-*.jar \
+            --verify-tag \
+            --title "SourceGames $GITHUB_REF_NAME" \
+            --generate-notes
+ target/jar-contents.txt
+          unzip -p "$JAR" plugin.yml | grep -q 'main: com.sourcegames.SourceGamesPlugin'
+          echo "JAR validado: descriptor, clase principal, SQLite y recursos esenciales presentes."
 
       - name: Subir artefacto de desarrollo
         uses: actions/upload-artifact@v4
