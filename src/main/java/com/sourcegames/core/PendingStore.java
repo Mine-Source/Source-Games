@@ -13,7 +13,9 @@ import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
 /** Snapshots de jugadores en partida, persistidos para recuperarlos tras un reinicio. */
-public final class PendingStore {\n\n    private static final long MAX_PENDING_FILE_BYTES = 32L * 1024L * 1024L;
+public final class PendingStore {
+
+    private static final long MAX_PENDING_FILE_BYTES = 32L * 1024L * 1024L;
 
     private final SourceGamesPlugin plugin;
     private final File file;
@@ -89,7 +91,7 @@ public final class PendingStore {\n\n    private static final long MAX_PENDING_F
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
             return true;
-        } catch (IOException ex) {
+        } catch (IOException | RuntimeException ex) {
             healthy = false;
             plugin.blockRecovery("no se pudo guardar pending.yml: " + ex.getMessage());
             return false;
