@@ -109,8 +109,8 @@ public final class BlockJournal {
 
         leftover = new ArrayList<>(yaml.getMapList("blocks"));
         if (leftover.isEmpty()) {
-            delete();
-            completeRecovery();
+            if (delete()) completeRecovery();
+            else plugin.getLogger().severe("No se pudo limpiar el journal vacío; los eventos seguirán bloqueados hasta poder borrarlo.");
             return;
         }
         plugin.getLogger().warning("Hay " + leftover.size() + " bloques de una partida interrumpida. Se restaurarán antes de iniciar eventos.");
@@ -184,9 +184,14 @@ public final class BlockJournal {
         if (restored > 0) plugin.getLogger().info("Restaurados " + restored + " bloques de una partida interrumpida.");
 
         if (leftover.isEmpty()) {
-            if (recovery != null) recovery.cancel();
-            save(List.of());
-            completeRecovery();
+            if (delete()) {
+                if (recovery != null) recovery.cancel();
+                completeRecovery();
+            } else if (!recoveryWarningLogged) {
+                plugin.getLogger().severe("Los bloques se restauraron, pero no se pudo borrar data/pending-blocks.yml. "
+                        + "Los eventos siguen bloqueados y se reintentará la limpieza.");
+                recoveryWarningLogged = true;
+            }
         } else if (attempts >= MAX_ATTEMPTS && !recoveryWarningLogged) {
             plugin.getLogger().severe(leftover.size() + " bloques siguen pendientes (posiblemente mundo no cargado). "
                     + "Se reintentará cada 10 segundos; los eventos permanecen bloqueados y data/pending-blocks.yml se conserva.");
@@ -228,10 +233,13 @@ public final class BlockJournal {
         }
     }
 
-    private void delete() {
-        if (file.exists() && !file.delete()) {
+    private boolean delete() {
+        if (!file.exists()) return true;
+        if (!file.delete()) {
             plugin.getLogger().warning("No se pudo borrar data/pending-blocks.yml");
+            return false;
         }
+        return true;
     }
 
     private static int num(Map<?, ?> row, String key) {
