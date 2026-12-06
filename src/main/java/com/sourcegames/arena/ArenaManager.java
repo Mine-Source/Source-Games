@@ -125,17 +125,34 @@ public final class ArenaManager {
             }
         }
         if (hasBounds && worldLoaded && List.of("tntrun", "spleef", "blockparty").contains(a.gameId())) {
-            org.bukkit.Material want = "spleef".equals(a.gameId())
-                    ? org.bukkit.Material.matchMaterial(game.getString("block-material", "")) : null;
-            boolean floor = false;
-            for (org.bukkit.block.Block b : a.floorBlocks()) {
-                org.bukkit.Material m = b.getType();
-                if (m.isSolid() && (want == null || m == want)) {
-                    floor = true;
-                    break;
+            double width = Math.ceil(a.bounds().getWidth());
+            double depth = Math.ceil(a.bounds().getDepth());
+            long floorArea;
+            try {
+                if (!Double.isFinite(width) || !Double.isFinite(depth) || width < 1 || depth < 1) {
+                    floorArea = Long.MAX_VALUE;
+                } else {
+                    floorArea = Math.multiplyExact((long) width, (long) depth);
                 }
+            } catch (ArithmeticException ex) {
+                floorArea = Long.MAX_VALUE;
             }
-            if (!floor) out.add("floor");
+            int maxFloorArea = Math.max(1, plugin.getConfig().getInt("maps.max-blocks", 300000));
+            if (floorArea > maxFloorArea) {
+                out.add("bounds-too-large");
+            } else {
+                org.bukkit.Material want = "spleef".equals(a.gameId())
+                        ? org.bukkit.Material.matchMaterial(game.getString("block-material", "")) : null;
+                boolean floor = false;
+                for (org.bukkit.block.Block b : a.floorBlocks()) {
+                    org.bukkit.Material m = b.getType();
+                    if (m.isSolid() && (want == null || m == want)) {
+                        floor = true;
+                        break;
+                    }
+                }
+                if (!floor) out.add("floor");
+            }
         }
         if ("spleef".equals(a.gameId())) {
             org.bukkit.Material floorMat = org.bukkit.Material.matchMaterial(game.getString("block-material", ""));
