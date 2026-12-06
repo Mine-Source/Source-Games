@@ -55,28 +55,37 @@ public final class PendingStore {
         return yaml.contains(id.toString());
     }
 
-    public synchronized PlayerSnapshot take(UUID id) {
+    /** Lee sin borrar: el snapshot solo se elimina después de restaurarlo correctamente. */
+    public synchronized PlayerSnapshot get(UUID id) {
         if (!healthy) return null;
         ConfigurationSection section = yaml.getConfigurationSection(id.toString());
         if (section == null) return null;
-        PlayerSnapshot snapshot;
         try {
-            snapshot = PlayerSnapshot.readFrom(section);
+            return PlayerSnapshot.readFrom(section);
         } catch (RuntimeException ex) {
             healthy = false;
             plugin.blockRecovery("no se pudo leer el snapshot de un jugador en pending.yml: " + ex.getMessage());
             return null;
         }
-        yaml.set(id.toString(), null);
-        if (!flush()) {
-            // El archivo anterior aún contiene la copia. Mantener también la copia en memoria.
-            snapshot.writeTo(yaml.createSection(id.toString()));
-        }
-        return snapshot;
     }
 
-    public synchronized void remove(UUID id) {
-        take(id);
+    public synchronized boolean remove(UUID id) {
+        if (!healthy) return false;
+        ConfigurationSection section = yaml.getConfigurationSection(id.toString());
+        if (section == null) return true;
+        PlayerSnapshot backup;
+        try {
+            backup = PlayerSnapshot.readFrom(section);
+        } catch (RuntimeException ex) {
+            healthy = false;
+            plugin.blockRecovery("no se pudo validar el snapshot antes de borrarlo: " + ex.getMessage());
+            return false;
+        }
+        yaml.set(id.toString(), null);
+        if (flush()) return true;
+        // El archivo anterior conserva el snapshot; mantenerlo también en memoria.
+        backup.writeTo(yaml.createSection(id.toString()));
+        return false;
     }
 
     private boolean flush() {
