@@ -37,8 +37,22 @@ public final class BoxingGame extends MiniGame {
 
     @Override
     public void onAttack(Player attacker, Player victim, EntityDamageByEntityEvent e) {
-        if (!session.isRunning() || !session.isAlive(attacker.getUniqueId()) || !session.isAlive(victim.getUniqueId())) return;
+        if (!session.isRunning() || !session.isAlive(attacker.getUniqueId())
+                || !session.isAlive(victim.getUniqueId())) return;
+
+        // Boxing se decide por golpes, no por daño letal de Minecraft.
+        // Cancelar el daño evita que el combate termine por muerte antes de hits-to-win.
+        e.setCancelled(true);
         int hits = session.addScore(attacker.getUniqueId(), 1);
+        attacker.sendActionBar(plugin.messages().get("game.boxing.progress",
+                "hits", hits, "target", hitsToWin));
+
+        org.bukkit.util.Vector push = victim.getLocation().toVector()
+                .subtract(attacker.getLocation().toVector()).setY(0);
+        if (push.lengthSquared() > 1.0E-4) {
+            victim.setVelocity(push.normalize().multiply(0.28).setY(0.12));
+        }
+
         if (hits >= hitsToWin) {
             session.finishSoon(List.of(attacker.getUniqueId()));
         }
