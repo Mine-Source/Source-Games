@@ -62,13 +62,38 @@ public final class BlockJournal {
     }
 
     /** Llamado al cerrar la partida, después de restaurar los bloques. */
-    public synchronized void clearSession() {
+    public synchronized boolean clearSession() {
         live = null;
         if (pendingWrite != null) {
             pendingWrite.cancel();
             pendingWrite = null;
         }
+        if (!leftover.isEmpty()) {
+            save(List.of());
+            plugin.blockRecovery("quedaron bloques pendientes de una recuperación anterior");
+            return false;
+        }
+        boolean cleared = delete();
+        if (cleared) plugin.markRecoveryReady();
+        return cleared;
+    }
+
+    /**
+     * Persiste bloques cuyo mundo se descargó antes de poder restaurarlos y reintenta
+     * su recuperación. El callback se ejecuta solo después de restaurar y borrar el journal.
+     */
+    public synchronized void saveNow(Map<Location, BlockData> remaining, Runnable onComplete) {
+        live = null;
+        leftover.addAll(rowsOf(remaining));
+        recoveryComplete = onComplete;
+        recoveryStarted = true;
+        recoveryFinished = false;
+        recoveryWarningLogged = false;
+        attempts = 0;
+        plugin.blockRecovery("hay " + leftover.size() + " bloques pendientes de restauración");
         save(List.of());
+        if (recovery != null) recovery.cancel();
+        recovery = Bukkit.getScheduler().runTaskTimer(plugin, this::attempt, 1L, 20L * 10);
     }
 
     /**
@@ -124,6 +149,8 @@ public final class BlockJournal {
     private void completeRecovery() {
         if (recoveryFinished) return;
         recoveryFinished = true;
+        recovery = null;
+        plugin.markRecoveryReady();
         Runnable callback = recoveryComplete;
         recoveryComplete = null;
         if (callback != null) callback.run();
@@ -233,14 +260,14 @@ public final class BlockJournal {
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException ex) {
-            plugin.getLogger().severe("No se pudo guardar data/pending-blocks.yml: " + ex.getMessage());
+            plugin.blockRecovery("no se pudo guardar data/pending-blocks.yml: " + ex.getMessage());
         }
     }
 
     private boolean delete() {
         if (!file.exists()) return true;
         if (!file.delete()) {
-            plugin.getLogger().warning("No se pudo borrar data/pending-blocks.yml");
+            plugin.blockRecovery("no se pudo borrar data/pending-blocks.yml");
             return false;
         }
         return true;
