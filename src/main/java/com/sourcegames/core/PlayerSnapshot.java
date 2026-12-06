@@ -108,7 +108,7 @@ public final class PlayerSnapshot {
         p.setFoodLevel(food);
         p.setSaturation(saturation);
         p.setLevel(Math.max(0, level));
-        p.setExp(Math.max(0f, Math.min(1f, expProgress)));
+        p.setExp(Math.max(0f, Math.min(0.999999f, expProgress)));
         p.setTotalExperience(Math.max(0, exp));
         p.setHealth(Math.min(health, maxHealth(p)));
         if (location != null && location.getWorld() != null) p.teleport(location);
@@ -138,7 +138,7 @@ public final class PlayerSnapshot {
         return new PlayerSnapshot(
                 toItems(s.getList("storage")),
                 toItems(s.getList("armor")),
-                (ItemStack) s.get("offhand"),
+                s.get("offhand") instanceof ItemStack offhand ? offhand.clone() : null,
                 s.getDouble("health", 20.0),
                 s.getInt("food", 20),
                 (float) s.getDouble("saturation", 5.0),
@@ -181,7 +181,7 @@ public final class PlayerSnapshot {
     private static ItemStack[] toItems(List<?> list) {
         if (list == null) return new ItemStack[0];
         ItemStack[] out = new ItemStack[list.size()];
-        for (int i = 0; i < out.length; i++) out[i] = (ItemStack) list.get(i);
+        for (int i = 0; i < out.length; i++) out[i] = list.get(i) instanceof ItemStack item ? item.clone() : null;
         return out;
     }
 
