@@ -137,10 +137,37 @@ public final class GameSession {
         if (!running) return;
         running = false;
         if (fallCheck != null) fallCheck.cancel();
-        game.onCleanup();
+        // La limpieza del minijuego nunca debe impedir restaurar inventarios, estados o bloques.
+        // Un error de un minijuego no puede dejar jugadores atrapados ni la arena bloqueada.
+        try {
+            game.onCleanup();
+        } catch (Throwable ex) {
+            plugin.getLogger().severe("Error limpiando el minijuego " + game.id()
+                    + "; se continuará con la restauración: " + ex);
+        }
+
         List<UUID> participants = new ArrayList<>(snapshots.keySet());
         Map<UUID, Integer> finalScores = new HashMap<>(scores);
-        restoreAll();
+        try {
+            restoreAll();
+        } catch (Throwable ex) {
+            plugin.getLogger().severe("Error restaurando el estado de la partida " + game.id()
+                    + "; se intentará restaurar individualmente a los jugadores: " + ex);
+            // Respaldo de seguridad: aunque falle la restauración del mapa, no se retienen
+            // inventarios, armadura, experiencia ni modos de juego de los participantes.
+            for (Map.Entry<UUID, PlayerSnapshot> entry : new ArrayList<>(snapshots.entrySet())) {
+                Player player = Bukkit.getPlayer(entry.getKey());
+                if (player == null) continue;
+                try {
+                    entry.getValue().restore(player);
+                    plugin.pending().remove(entry.getKey());
+                } catch (Throwable restoreError) {
+                    plugin.getLogger().severe("No se pudo restaurar al jugador " + entry.getKey()
+                            + "; su respaldo queda pendiente: " + restoreError);
+                }
+            }
+            arena.setBusy(false);
+        }
         plugin.events().onSessionClosed(new MatchResult(
                 game.id(), game.plainName(), List.copyOf(winners), List.copyOf(participants),
                 finalScores, cancelled, reason, elapsed, elapsedMillis()));
