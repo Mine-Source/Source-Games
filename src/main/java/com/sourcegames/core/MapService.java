@@ -221,8 +221,8 @@ public final class MapService {
             int maxBlocks = plugin.getConfig().getInt("maps.max-blocks", 300000);
             World targetWorld = Bukkit.getWorld(world);
             if (h.sx() < 1 || h.sy() < 1 || h.sz() < 1 || volume < 1 || volume > maxBlocks
-                    || targetWorld == null || h.minY() < targetWorld.getMinHeight()
-                    || (long) h.minY() + h.sy() > targetWorld.getMaxHeight()) {
+                    || (targetWorld != null && (h.minY() < targetWorld.getMinHeight()
+                    || (long) h.minY() + h.sy() > targetWorld.getMaxHeight()))) {
                 throw new IOException("dimensiones fuera de límites: " + volume);
             }
 
