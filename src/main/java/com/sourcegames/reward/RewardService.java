@@ -109,8 +109,14 @@ public final class RewardService {
         for (Map<?, ?> c : commands) {
             String run = command(c, name);
             if (run.isEmpty()) continue;
+            String executionMode = mode(c);
+            if (!"player".equals(executionMode) && !"console".equals(executionMode)) {
+                plugin.getLogger().warning("Modo de ejecución inválido en una recompensa para " + name
+                        + "; comando omitido por seguridad: " + executionMode);
+                continue;
+            }
             try {
-                if ("player".equals(mode(c))) {
+                if ("player".equals(executionMode)) {
                     p.performCommand(run);
                 } else {
                     Bukkit.dispatchCommand(Bukkit.getConsoleSender(), run);
