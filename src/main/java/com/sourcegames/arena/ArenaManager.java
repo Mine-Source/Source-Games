@@ -125,8 +125,8 @@ public final class ArenaManager {
             }
         }
         if (hasBounds && worldLoaded && List.of("tntrun", "spleef", "blockparty").contains(a.gameId())) {
-            double width = Math.ceil(a.bounds().getWidth());
-            double depth = Math.ceil(a.bounds().getDepth());
+            double width = Math.ceil(a.bounds().getWidthX());
+            double depth = Math.ceil(a.bounds().getWidthZ());
             long floorArea;
             try {
                 if (!Double.isFinite(width) || !Double.isFinite(depth) || width < 1 || depth < 1) {
