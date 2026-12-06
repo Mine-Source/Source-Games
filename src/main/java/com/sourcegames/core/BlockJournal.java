@@ -161,13 +161,6 @@ public final class BlockJournal {
         save(live == null ? List.of() : rowsOf(live));
     }
 
-    /** Guarda de inmediato bloques que no se pudieron restaurar (su mundo no está cargado). */
-    public synchronized void saveNow(Map<Location, BlockData> remaining) {
-        live = null;
-        leftover.addAll(rowsOf(remaining));
-        save(List.of());
-    }
-
     private static List<Map<?, ?>> rowsOf(Map<Location, BlockData> changes) {
         List<Map<?, ?>> rows = new ArrayList<>();
         for (Map.Entry<Location, BlockData> e : changes.entrySet()) {
