@@ -75,7 +75,9 @@ public final class RewardService {
         double money = Double.isFinite(mult) && mult >= 0 && Double.isFinite(configuredMoney)
                 && configuredMoney >= 0 ? configuredMoney * mult : 0;
         if (!Double.isFinite(money)) money = 0;
-        int points = (int) Math.round(block.getInt("points", 0) * (Double.isFinite(mult) && mult >= 0 ? mult : 0));
+        long scaledPoints = Math.round(block.getInt("points", 0)
+                * (Double.isFinite(mult) && mult >= 0 ? mult : 0));
+        int points = (int) Math.max(0L, Math.min(Integer.MAX_VALUE, scaledPoints));
         pay(id, money);
         deliver(id, name, block.getMapList("items"), block.getMapList("commands"));
 
