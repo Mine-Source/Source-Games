@@ -38,6 +38,7 @@ public final class RewardService {
     private boolean pendingHealthy = true;
     private Object economy;
     private Method depositMethod;
+    private boolean economyWarningLogged;
 
     public RewardService(SourceGamesPlugin plugin) {
         this.plugin = plugin;
@@ -88,7 +89,7 @@ public final class RewardService {
         long scaledPoints = Math.round(block.getInt("points", 0)
                 * (Double.isFinite(mult) && mult >= 0 ? mult : 0));
         int points = (int) Math.max(0L, Math.min(Integer.MAX_VALUE, scaledPoints));
-        pay(id, money);
+        if (money > 0 && !pay(id, money)) money = 0;
         deliver(id, name, block.getMapList("items"), block.getMapList("commands"));
 
         ConfigurationSection bonus = rewards.getConfigurationSection("random-bonus");
@@ -166,16 +167,31 @@ public final class RewardService {
         return new ItemStack(material, amount);
     }
 
-    private void pay(UUID id, double amount) {
-        if (!Double.isFinite(amount) || amount <= 0 || economy == null || depositMethod == null) return;
+    private boolean pay(UUID id, double amount) {
+        if (!Double.isFinite(amount) || amount <= 0) return false;
+        if (economy == null || depositMethod == null) {
+            if (!economyWarningLogged) {
+                plugin.getLogger().warning("Hay recompensas de dinero configuradas, pero Vault/Economy no está disponible. "
+                        + "El dinero no se contabilizará; usa comandos de recompensa si no quieres Vault.");
+                economyWarningLogged = true;
+            }
+            return false;
+        }
         try {
-            depositMethod.invoke(economy, Bukkit.getOfflinePlayer(id), amount);
+            Object response = depositMethod.invoke(economy, Bukkit.getOfflinePlayer(id), amount);
+            if (response == null) return false;
+            Method success = response.getClass().getMethod("transactionSuccess");
+            boolean ok = Boolean.TRUE.equals(success.invoke(response));
+            if (!ok) plugin.getLogger().warning("Vault rechazó un depósito de recompensa para " + id + ".");
+            return ok;
         } catch (ReflectiveOperationException ex) {
             plugin.getLogger().warning("No se pudo depositar dinero: " + ex.getMessage());
+            return false;
         }
     }
 
     private synchronized void storePending(UUID id, List<Map<?, ?>> items, List<Map<?, ?>> commands) {
+        if (!pendingHealthy) return;
         String base = id + ".";
         List<Map<?, ?>> savedItems = new ArrayList<>(pending.getMapList(base + "items"));
         savedItems.addAll(items);
@@ -188,6 +204,7 @@ public final class RewardService {
 
     /** Entrega lo que quedó pendiente mientras el jugador estaba desconectado. */
     public synchronized void deliverPending(Player p) {
+        if (!pendingHealthy) return;
         String base = p.getUniqueId() + ".";
         List<Map<?, ?>> items = pending.getMapList(base + "items");
         List<Map<?, ?>> commands = pending.getMapList(base + "commands");
@@ -199,7 +216,8 @@ public final class RewardService {
         plugin.messages().send(p, "rewards.delivered");
     }
 
-    private void savePending() {
+    private boolean savePending() {
+        if (!pendingHealthy) return false;
         try {
             pendingFile.getParentFile().mkdirs();
             File tmp = new File(pendingFile.getParentFile(), pendingFile.getName() + ".tmp");
@@ -210,8 +228,11 @@ public final class RewardService {
             } catch (AtomicMoveNotSupportedException ex) {
                 Files.move(tmp.toPath(), pendingFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
-        } catch (IOException ex) {
-            plugin.getLogger().warning("No se pudieron guardar las recompensas pendientes: " + ex.getMessage());
+            return true;
+        } catch (IOException | RuntimeException ex) {
+            pendingHealthy = false;
+            plugin.blockRecovery("no se pudieron guardar recompensas pendientes: " + ex.getMessage());
+            return false;
         }
     }
 }
