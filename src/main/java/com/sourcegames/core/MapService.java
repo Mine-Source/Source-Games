@@ -77,6 +77,10 @@ public final class MapService {
         if (w == null) return new SaveResult(false, "admin.arena.map-io", 0, 0);
 
         int[] v = region(a.bounds());
+        if (v[3] < 1 || v[4] < 1 || v[5] < 1
+                || v[1] < w.getMinHeight() || (long) v[1] + v[4] > w.getMaxHeight()) {
+            return new SaveResult(false, "admin.arena.map-io", 0, 0);
+        }
         long volume = (long) v[3] * v[4] * v[5];
         int max = plugin.getConfig().getInt("maps.max-blocks", 300000);
         if (volume > max) {
@@ -159,6 +163,10 @@ public final class MapService {
     public void restore(Arena a, boolean instant, Runnable after) {
         a.setBusy(true);
         a.setResetting(true);
+        if (a.bounds() == null || a.world() == null) {
+            finish(a, false, after);
+            return;
+        }
         Loaded loaded = load(a);
         if (loaded == null) {
             finish(a, false, after);
@@ -203,7 +211,10 @@ public final class MapService {
             }
             long volume = (long) h.sx() * h.sy() * h.sz();
             int maxBlocks = plugin.getConfig().getInt("maps.max-blocks", 300000);
-            if (h.sx() < 1 || h.sy() < 1 || h.sz() < 1 || volume > maxBlocks) {
+            World targetWorld = Bukkit.getWorld(world);
+            if (h.sx() < 1 || h.sy() < 1 || h.sz() < 1 || volume < 1 || volume > maxBlocks
+                    || targetWorld == null || h.minY() < targetWorld.getMinHeight()
+                    || (long) h.minY() + h.sy() > targetWorld.getMaxHeight()) {
                 throw new IOException("dimensiones fuera de límites: " + volume);
             }
 
