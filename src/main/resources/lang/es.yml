@@ -563,6 +563,7 @@ game:
     desc: "Todos contra todos con cetros de retroceso."
   boxing:
     desc: "1 contra 1: gana quien da más golpes."
+    progress: "<gold>Golpes: <white><hits><gray>/<white><target>"
   parkour:
     desc: "Carrera de obstáculos hasta la meta."
   dropper:
