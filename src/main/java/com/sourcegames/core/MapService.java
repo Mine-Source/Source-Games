@@ -62,9 +62,11 @@ public final class MapService {
         int minX = floorToInt(b.getMinX());
         int minY = floorToInt(b.getMinY());
         int minZ = floorToInt(b.getMinZ());
-        int maxX = floorToInt(b.getMaxX());
-        int maxY = floorToInt(b.getMaxY());
-        int maxZ = floorToInt(b.getMaxZ());
+        // BoundingBox usa máximos exclusivos. Restar uno evita capturar/restaurar un bloque
+        // fuera de la selección administrativa en cada eje.
+        int maxX = lastBlockBefore(b.getMaxX());
+        int maxY = lastBlockBefore(b.getMaxY());
+        int maxZ = lastBlockBefore(b.getMaxZ());
         long sx = (long) maxX - minX + 1L;
         long sy = (long) maxY - minY + 1L;
         long sz = (long) maxZ - minZ + 1L;
@@ -80,6 +82,15 @@ public final class MapService {
             throw new IllegalArgumentException("coordenada de arena fuera de rango");
         }
         return (int) Math.floor(value);
+    }
+
+    private static int lastBlockBefore(double exclusiveMax) {
+        if (!Double.isFinite(exclusiveMax)
+                || exclusiveMax <= Integer.MIN_VALUE
+                || exclusiveMax > (double) Integer.MAX_VALUE + 1.0) {
+            throw new IllegalArgumentException("límite máximo de arena fuera de rango");
+        }
+        return Math.toIntExact((long) Math.ceil(exclusiveMax) - 1L);
     }
 
     private static long volume(int sx, int sy, int sz) {
