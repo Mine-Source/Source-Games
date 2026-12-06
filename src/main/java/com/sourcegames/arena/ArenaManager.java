@@ -102,15 +102,24 @@ public final class ArenaManager {
         if (!allowed.isEmpty() && a.world() != null && !allowed.contains(a.world())) out.add("world-not-allowed");
 
         if (a.spawns().size() < min) out.add("spawns-few");
-        if (hasBounds) {
-            boolean outside = a.exit() != null && !a.contains(a.exit());
-            for (Location sp : a.spawns()) {
-                if (!a.contains(sp)) outside = true;
-            }
-            if (outside) out.add("outside");
+        boolean outside = false;
+        if (a.exit() != null && (a.exit().getWorld() == null
+                || !a.world().equals(a.exit().getWorld().getName())
+                || (hasBounds && !a.contains(a.exit())))) outside = true;
+        for (Location point : a.spawns()) {
+            if (point.getWorld() == null || !a.world().equals(point.getWorld().getName())
+                    || (hasBounds && !a.contains(point))) outside = true;
         }
+        for (Location point : a.checkpoints()) {
+            if (point.getWorld() == null || !a.world().equals(point.getWorld().getName())
+                    || (hasBounds && !a.contains(point))) outside = true;
+        }
+        if (outside) out.add("outside");
+
         for (Arena.Warp w : a.warps()) {
-            if (w.to().getWorld() == null) {
+            if (w.from().getWorld() == null || w.to().getWorld() == null
+                    || !a.world().equals(w.from().getWorld().getName())
+                    || (hasBounds && !a.contains(w.from()))) {
                 out.add("warp");
                 break;
             }
