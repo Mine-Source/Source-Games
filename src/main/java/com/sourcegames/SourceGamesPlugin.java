@@ -279,7 +279,7 @@ public final class SourceGamesPlugin extends JavaPlugin {
     public boolean isRecoveryReady() { return recoveryReady; }
     public void blockRecovery(String reason) {
         recoveryReady = false;
-        getLogger().severe("Recuperación de bloques no segura; se bloquean nuevos eventos: " + reason);
+        getLogger().severe("Persistencia de recuperación no segura; se bloquean nuevos eventos: " + reason);
     }
     public void markRecoveryReady() {
         recoveryReady = (pending == null || pending.isHealthy())
