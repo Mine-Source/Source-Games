@@ -180,7 +180,7 @@ public final class EventManager {
     }
 
     private boolean beginSignup(Arena a) {
-        if (phase != Phase.IDLE || !a.isAvailable() || !plugin.arenas().problems(a).isEmpty()) return false;
+        if (!plugin.isRecoveryReady() || phase != Phase.IDLE || !a.isAvailable() || !plugin.arenas().problems(a).isEmpty()) return false;
         arena = a;
         arena.setBusy(true);
         phase = Phase.SIGNUP;
@@ -238,8 +238,19 @@ public final class EventManager {
             session.start(entries);
         } catch (RuntimeException ex) {
             plugin.getLogger().severe("No se pudo iniciar el evento: " + ex);
-            if (session != null) session.cancel("error");
-            else resetIdle();
+            if (session != null) {
+                session.cancel("error");
+            } else {
+                // Si falla el constructor antes de asignar la sesión, los inscritos ya no están
+                // en signups: restaurarlos explícitamente para no dejarlos en el lobby ni perder
+                // su inventario/estado en la sesión actual.
+                for (Map.Entry<UUID, PlayerSnapshot> entry : entries.entrySet()) {
+                    Player player = Bukkit.getPlayer(entry.getKey());
+                    if (player != null) entry.getValue().restore(player);
+                    plugin.pending().remove(entry.getKey());
+                }
+                resetIdle();
+            }
             return;
         }
 
