@@ -111,7 +111,7 @@ public final class ArenaManager {
                     || (hasBounds && !a.contains(point))) outside = true;
         }
         for (Location point : a.checkpoints()) {
-            if (point.getWorld() == null || !a.world().equals(point.getWorld().getName())
+            if (point.getWorld() == null || a.world() == null || !a.world().equals(point.getWorld().getName())
                     || (hasBounds && !a.contains(point))) outside = true;
         }
         if (outside) out.add("outside");
