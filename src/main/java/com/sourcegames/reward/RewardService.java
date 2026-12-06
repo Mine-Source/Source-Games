@@ -28,7 +28,7 @@ import java.util.UUID;
  * Dinero (Vault, opcional), puntos, objetos y comandos. Si el jugador está desconectado,
  * sus objetos y comandos se guardan en data/pending-rewards.yml y se entregan al volver.
  */
-public final class RewardService {
+public final class RewardService {\n\n    private static final long MAX_PENDING_REWARDS_BYTES = 32L * 1024L * 1024L;
 
     public record Reward(double money, int points) {}
 
@@ -45,7 +45,10 @@ public final class RewardService {
         this.pendingFile = new File(plugin.getDataFolder(), "data/pending-rewards.yml");
         this.pending = new YamlConfiguration();
         if (pendingFile.exists()) {
-            try {
+            if (!pendingFile.isFile() || pendingFile.length() <= 0 || pendingFile.length() > MAX_PENDING_REWARDS_BYTES) {
+                pendingHealthy = false;
+                plugin.blockRecovery("data/pending-rewards.yml está vacío, no es un archivo o supera 32 MiB; se conserva sin modificar");
+            } else try {
                 pending.load(pendingFile);
             } catch (IOException | InvalidConfigurationException ex) {
                 pendingHealthy = false;
