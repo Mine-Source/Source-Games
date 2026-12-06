@@ -114,6 +114,7 @@ public final class GameListener implements Listener {
 
     @EventHandler
     public void onAttack(EntityDamageByEntityEvent e) {
+        if (e.isCancelled()) return;
         if (!(e.getEntity() instanceof Player victim)) {
             if (e.getEntity() instanceof org.bukkit.entity.ArmorStand && e.getDamager() instanceof Player dp
                     && restrictedAt(dp, e.getEntity().getLocation())) {
