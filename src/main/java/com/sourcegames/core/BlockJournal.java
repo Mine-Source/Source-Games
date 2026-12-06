@@ -263,7 +263,7 @@ public final class BlockJournal {
             } catch (AtomicMoveNotSupportedException ex) {
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
-        } catch (IOException ex) {
+        } catch (IOException | RuntimeException ex) {
             plugin.blockRecovery("no se pudo guardar data/pending-blocks.yml: " + ex.getMessage());
         }
     }
