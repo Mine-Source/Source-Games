@@ -257,6 +257,10 @@ public final class BlockJournal {
             file.getParentFile().mkdirs();
             File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
             yaml.save(tmp);
+            if (tmp.length() <= 0 || tmp.length() > MAX_JOURNAL_BYTES) {
+                tmp.delete();
+                throw new IOException("pending-blocks.yml supera el límite de 64 MiB");
+            }
             try {
                 Files.move(tmp.toPath(), file.toPath(),
                         StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
