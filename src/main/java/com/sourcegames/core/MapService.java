@@ -125,7 +125,7 @@ public final class MapService {
         }
         int max = plugin.getConfig().getInt("maps.max-blocks", 300000);
         if (volume > max) {
-            return new SaveResult(false, "admin.arena.map-too-big", (int) Math.min(volume, Integer.MAX_VALUE), max);
+            return new SaveResult(false, "admin.arena.map-io", 0, max);
         }
 
         Map<String, Integer> index = new HashMap<>();
@@ -144,7 +144,7 @@ public final class MapService {
             Integer idx = index.get(data);
             if (idx == null) {
                 if (palette.size() >= MAX_PALETTE_ENTRIES) {
-                    return new SaveResult(false, "admin.arena.map-too-big", (int) Math.min(i + 1, Integer.MAX_VALUE), max);
+                    return new SaveResult(false, "admin.arena.map-io", 0, max);
                 }
                 idx = palette.size();
                 palette.add(data);
