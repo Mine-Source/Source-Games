@@ -277,6 +277,11 @@ public final class SourceGamesPlugin extends JavaPlugin {
     public MapService maps() { return maps; }
     public boolean isShuttingDown() { return shuttingDown; }
     public boolean isRecoveryReady() { return recoveryReady; }
+    public void blockRecovery(String reason) {
+        recoveryReady = false;
+        getLogger().severe("Recuperación de bloques no segura; se bloquean nuevos eventos: " + reason);
+    }
+    public void markRecoveryReady() { recoveryReady = true; }
     public PendingStore pending() { return pending; }
     public StatsDatabase stats() { return stats; }
     public RewardService rewards() { return rewards; }
