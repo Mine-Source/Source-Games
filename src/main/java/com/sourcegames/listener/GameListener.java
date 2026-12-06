@@ -311,18 +311,10 @@ public final class GameListener implements Listener {
         // Política fail-closed: durante una partida solo se permiten destinos dentro de la arena
         // o en un warp configurado. No depender de una lista de causas que puede quedar obsoleta
         // cuando Paper/Bukkit o un plugin añadan nuevas formas de teletransporte.
-        if (to == null || (!s.arena().contains(to) && !nearWarpTarget(s, to))) {
+        if (to == null || !s.arena().contains(to)) {
             e.setCancelled(true);
             plugin.messages().send(p, "blocked");
         }
-    }
-
-    private boolean nearWarpTarget(GameSession s, Location to) {
-        for (Arena.Warp w : s.arena().warps()) {
-            Location t = w.to();
-            if (t.getWorld() != null && t.getWorld().equals(to.getWorld()) && t.distanceSquared(to) <= 36) return true;
-        }
-        return false;
     }
 
     /** Mesas, yunques, cofre de ender y similares: no se pueden usar dentro de partida o zonas protegidas. */
