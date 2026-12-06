@@ -34,7 +34,7 @@ public final class PendingStore {
             }
             try {
                 yaml.load(file);
-            } catch (IOException | InvalidConfigurationException ex) {
+            } catch (IOException | InvalidConfigurationException | RuntimeException ex) {
                 healthy = false;
                 plugin.blockRecovery("data/pending.yml está corrupto; se conserva para recuperación manual: " + ex.getMessage());
             }
