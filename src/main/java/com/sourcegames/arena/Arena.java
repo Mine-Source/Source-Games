@@ -135,7 +135,12 @@ public final class Arena {
 
     /** Límites con dos esquinas (ambas incluidas). El límite máximo se extiende un bloque. */
     public void setBounds(Location a, Location b) {
+        if (a == null || b == null || a.getWorld() == null || b.getWorld() == null
+                || !a.getWorld().equals(b.getWorld())) {
+            throw new IllegalArgumentException("Los dos límites deben estar en el mismo mundo.");
+        }
         touchWorld(a);
+        touchWorld(b);
         Vector min = new Vector(
                 Math.floor(Math.min(a.getX(), b.getX())),
                 Math.floor(Math.min(a.getY(), b.getY())),
@@ -148,7 +153,14 @@ public final class Arena {
     }
 
     private void touchWorld(Location loc) {
-        if (world == null && loc.getWorld() != null) world = loc.getWorld().getName();
+        if (loc == null || loc.getWorld() == null) {
+            throw new IllegalArgumentException("La ubicación debe pertenecer a un mundo cargado.");
+        }
+        String locationWorld = loc.getWorld().getName();
+        if (world == null) world = locationWorld;
+        else if (!world.equals(locationWorld)) {
+            throw new IllegalArgumentException("Todos los puntos de un arena deben pertenecer al mismo mundo.");
+        }
     }
 
     /** Minijuegos que necesitan una meta o zona de aterrizaje. */
@@ -187,7 +199,9 @@ public final class Arena {
 
     /** True si se puede colocar un punto aquí: sin límites todavía, cualquier punto; con límites, solo dentro. */
     public boolean canPlace(Location loc) {
-        return bounds == null || contains(loc);
+        return loc != null && loc.getWorld() != null
+                && (world == null || world.equals(loc.getWorld().getName()))
+                && (bounds == null || contains(loc));
     }
 
     public boolean contains(Location loc) {
