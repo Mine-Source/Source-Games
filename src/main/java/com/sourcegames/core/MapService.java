@@ -8,6 +8,7 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.BoundingBox;
 
+import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
@@ -40,6 +41,9 @@ public final class MapService {
     private record Loaded(Header header, BlockData[] palette, int[] runs) {}
 
     private static final int MAX_WAIT_TICKS = 20 * 60 * 5;
+    private static final long MAX_MAP_FILE_BYTES = 64L * 1024L * 1024L;
+    private static final int MAX_BLOCK_DATA_UTF_BYTES = 512;
+    private static final int MAX_PALETTE_ENTRIES = 16384;
 
     private final SourceGamesPlugin plugin;
     private final File dir;
@@ -196,8 +200,12 @@ public final class MapService {
         String name = arena.name();
         File f = mapFile(name);
         if (!f.isFile()) return null;
+        if (f.length() <= 0 || f.length() > MAX_MAP_FILE_BYTES) {
+            plugin.getLogger().severe("Snapshot de mapa fuera del tamaño permitido: " + name);
+            return null;
+        }
         try (DataInputStream in = new DataInputStream(new GZIPInputStream(new FileInputStream(f)))) {
-            String world = in.readUTF();
+            String world = readBoundedUtf(in, 256);
             Header h = new Header(world, in.readInt(), in.readInt(), in.readInt(),
                     in.readInt(), in.readInt(), in.readInt());
 
@@ -219,12 +227,12 @@ public final class MapService {
             }
 
             int paletteSize = in.readInt();
-            if (paletteSize < 1 || paletteSize > Math.min(volume, 65536L)) {
+            if (paletteSize < 1 || paletteSize > Math.min(volume, MAX_PALETTE_ENTRIES)) {
                 throw new IOException("tamaño de paleta inválido: " + paletteSize);
             }
             BlockData[] palette = new BlockData[paletteSize];
             for (int i = 0; i < paletteSize; i++) {
-                palette[i] = Bukkit.createBlockData(in.readUTF());
+                palette[i] = Bukkit.createBlockData(readBoundedUtf(in, MAX_BLOCK_DATA_UTF_BYTES));
             }
 
             int runCount = in.readInt();
@@ -251,6 +259,19 @@ public final class MapService {
         } catch (IOException | IllegalArgumentException | ArithmeticException ex) {
             plugin.getLogger().severe("Mapa dañado o ilegible: " + name + " (" + ex.getMessage() + ")");
             return null;
+        }
+    }
+
+    /** Lee UTF modificado con límite antes de reservar memoria a partir del tamaño del archivo. */
+    private static String readBoundedUtf(DataInputStream in, int maxBytes) throws IOException {
+        int length = in.readUnsignedShort();
+        if (length > maxBytes) throw new IOException("campo UTF demasiado grande: " + length);
+        byte[] encoded = new byte[length + 2];
+        encoded[0] = (byte) (length >>> 8);
+        encoded[1] = (byte) length;
+        in.readFully(encoded, 2, length);
+        try (DataInputStream bounded = new DataInputStream(new ByteArrayInputStream(encoded))) {
+            return bounded.readUTF();
         }
     }
 
