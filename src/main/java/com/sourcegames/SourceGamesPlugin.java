@@ -45,6 +45,7 @@ public final class SourceGamesPlugin extends JavaPlugin {
     private BlockJournal journal;
     private MapService maps;
     private boolean shuttingDown;
+    private volatile boolean recoveryReady;
     private PendingStore pending;
     private StatsDatabase stats;
     private RewardService rewards;
@@ -105,13 +106,19 @@ public final class SourceGamesPlugin extends JavaPlugin {
         if (globalLobby() == null) {
             getLogger().warning("No hay lobby general puesto: pónlo en Administración -> Lobby general.");
         }
-        journal.startRecovery();
-        for (Arena a : arenas.all()) {
-            if (a.dirty() && games.config(a.gameId()).getBoolean("reset-map", false)) {
-                getLogger().warning("Regenerando el mapa de '" + a.name() + "' tras un cierre inesperado.");
-                maps.restore(a, false, null);
+        // No permitir eventos ni regenerar mapas hasta recuperar primero el journal de bloques.
+        // Ambos respaldos pueden cubrir la misma región; el orden evita que una recuperación
+        // antigua sobrescriba el mapa base recién restaurado.
+        journal.startRecovery(() -> {
+            recoveryReady = true;
+            for (Arena a : arenas.all()) {
+                var gameConfig = games.config(a.gameId());
+                if (a.dirty() && gameConfig != null && gameConfig.getBoolean("reset-map", false)) {
+                    getLogger().warning("Regenerando el mapa de '" + a.name() + "' tras un cierre inesperado.");
+                    maps.restore(a, false, null);
+                }
             }
-        }
+        });
         events.start();
         worldControl.start();
         holograms.start();
@@ -269,6 +276,7 @@ public final class SourceGamesPlugin extends JavaPlugin {
     public BlockJournal journal() { return journal; }
     public MapService maps() { return maps; }
     public boolean isShuttingDown() { return shuttingDown; }
+    public boolean isRecoveryReady() { return recoveryReady; }
     public PendingStore pending() { return pending; }
     public StatsDatabase stats() { return stats; }
     public RewardService rewards() { return rewards; }
