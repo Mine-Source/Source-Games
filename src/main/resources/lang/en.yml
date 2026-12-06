@@ -302,6 +302,7 @@ verify:
     players: "the game's minimum players (larger than the arena capacity)"
     game: "the game enabled"
     boundaries: "the boundaries"
+    overlap: "a region that does not overlap another arena"
     spawns: "spawns"
     exit: "the finish"
 
