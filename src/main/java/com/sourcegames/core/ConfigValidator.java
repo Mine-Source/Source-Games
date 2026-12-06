@@ -114,7 +114,9 @@ public final class ConfigValidator {
             return;
         }
         double v = c.getDouble(key);
-        if (v < min || v > max) e.add(key + " debe estar entre " + min + " y " + max + " (valor: " + v + ")");
+        if (!Double.isFinite(v) || v < min || v > max) {
+            e.add(key + " debe ser un número finito entre " + min + " y " + max + " (valor: " + v + ")");
+        }
     }
 
     private static void enumCheck(List<String> e, ConfigurationSection c, String key, Iterable<String> allowed) {
