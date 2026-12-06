@@ -146,12 +146,17 @@ public final class GameRegistry {
         }
         if (c.getBoolean("rewards.random-bonus.enabled", false)) {
             double chance = c.getDouble("rewards.random-bonus.chance", 0.1);
-            if (chance < 0 || chance > 1) errors.add("rewards.random-bonus.chance debe estar entre 0 y 1");
+            if (!Double.isFinite(chance) || chance < 0 || chance > 1) {
+                errors.add("rewards.random-bonus.chance debe ser un número finito entre 0 y 1");
+            }
         }
     }
 
     private static void rewardBlock(List<String> errors, YamlConfiguration c, String path) {
-        if (c.getDouble(path + ".money", 0) < 0) errors.add(path + ".money no puede ser negativo");
+        double money = c.getDouble(path + ".money", 0);
+        if (!Double.isFinite(money) || money < 0) {
+            errors.add(path + ".money debe ser un número finito no negativo");
+        }
         if (c.getInt(path + ".points", 0) < 0) errors.add(path + ".points no puede ser negativo");
         for (Map<?, ?> item : c.getMapList(path + ".items")) {
             Object mat = item.get("material");
@@ -177,7 +182,9 @@ public final class GameRegistry {
             return;
         }
         double v = c.getDouble(key);
-        if (v < min || v > max) errors.add(key + " debe estar entre " + min + " y " + max + " (valor: " + v + ")");
+        if (!Double.isFinite(v) || v < min || v > max) {
+            errors.add(key + " debe ser un número finito entre " + min + " y " + max + " (valor: " + v + ")");
+        }
     }
 
     private static void enumCheck(List<String> errors, YamlConfiguration c, String key, List<String> allowed) {
