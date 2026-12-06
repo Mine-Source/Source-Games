@@ -53,7 +53,7 @@ public final class RewardService {
             } else {
                 try {
                     pending.load(pendingFile);
-                } catch (IOException | InvalidConfigurationException ex) {
+                } catch (IOException | InvalidConfigurationException | RuntimeException ex) {
                     pendingHealthy = false;
                     plugin.blockRecovery("data/pending-rewards.yml está corrupto; se conserva para recuperación manual: " + ex.getMessage());
                 }
