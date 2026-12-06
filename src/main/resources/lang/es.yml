@@ -308,6 +308,7 @@ verify:
     players: "el mínimo de jugadores (juego mayor que la capacidad de la arena)"
     game: "el juego activado"
     boundaries: "los límites"
+    overlap: "una región sin superposición con otra arena"
     spawns: "spawns"
     exit: "la meta"
 
