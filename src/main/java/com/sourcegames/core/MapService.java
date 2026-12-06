@@ -123,7 +123,7 @@ public final class MapService {
                 || v[1] < w.getMinHeight() || (long) v[1] + v[4] > w.getMaxHeight()) {
             return new SaveResult(false, "admin.arena.map-io", 0, 0);
         }
-        int max = plugin.getConfig().getInt("maps.max-blocks", 300000);
+        int max = Math.max(1000, Math.min(300000, plugin.getConfig().getInt("maps.max-blocks", 300000)));
         if (volume > max) {
             return new SaveResult(false, "admin.arena.map-too-big",
                     (int) Math.min(volume, Integer.MAX_VALUE), max);
@@ -285,7 +285,7 @@ public final class MapService {
             } catch (ArithmeticException ex) {
                 throw new IOException("volumen del mapa desbordado", ex);
             }
-            int maxBlocks = plugin.getConfig().getInt("maps.max-blocks", 300000);
+            int maxBlocks = Math.max(1000, Math.min(300000, plugin.getConfig().getInt("maps.max-blocks", 300000)));
             World targetWorld = Bukkit.getWorld(world);
             if (h.sx() < 1 || h.sy() < 1 || h.sz() < 1 || volume < 1 || volume > maxBlocks
                     || (targetWorld != null && (h.minY() < targetWorld.getMinHeight()
@@ -386,7 +386,7 @@ public final class MapService {
                 finish(arena, false, after);
                 return;
             }
-            int budget = Math.max(100, plugin.getConfig().getInt("maps.restore-per-tick", 5000));
+            int budget = Math.max(100, Math.min(10000, plugin.getConfig().getInt("maps.restore-per-tick", 5000)));
             if (step(w, budget)) {
                 task.cancel();
                 finish(arena, true, after);
