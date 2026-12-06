@@ -166,7 +166,9 @@ public final class GameSession {
                             + "; su respaldo queda pendiente: " + restoreError);
                 }
             }
-            // No reutilizar una arena cuyo mundo/mapa no pudo restaurarse.
+            // No reutilizar ninguna arena hasta recuperar el journal: la escritura puede haber
+            // quedado incompleta y no debe mezclarse con nuevas partidas.
+            plugin.blockRecovery("falló la restauración de la sesión " + game.id());
             arena.setBusy(true);
             arena.setResetting(true);
         }
