@@ -149,6 +149,7 @@ public final class GameRegistry {
             if (!Double.isFinite(chance) || chance < 0 || chance > 1) {
                 errors.add("rewards.random-bonus.chance debe ser un número finito entre 0 y 1");
             }
+            rewardBlock(errors, c, "rewards.random-bonus");
         }
     }
 
