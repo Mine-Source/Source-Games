@@ -338,7 +338,7 @@ public final class MapService {
         void start() {
             if (instant) {
                 World w = Bukkit.getWorld(loaded.header().world());
-                boolean done = w != null && step(w, Integer.MAX_VALUE);
+                boolean done = w != null && compatibleWorld(w) && step(w, Integer.MAX_VALUE);
                 finish(arena, done, after);
                 return;
             }
@@ -355,11 +355,22 @@ public final class MapService {
                 }
                 return;
             }
+            if (!compatibleWorld(w)) {
+                task.cancel();
+                finish(arena, false, after);
+                return;
+            }
             int budget = Math.max(100, plugin.getConfig().getInt("maps.restore-per-tick", 5000));
             if (step(w, budget)) {
                 task.cancel();
                 finish(arena, true, after);
             }
+        }
+
+        private boolean compatibleWorld(World world) {
+            Header h = loaded.header();
+            return h.minY() >= world.getMinHeight()
+                    && (long) h.minY() + h.sy() <= world.getMaxHeight();
         }
 
         /** Aplica hasta 'budget' bloques. Devuelve true cuando la región está completa. */
