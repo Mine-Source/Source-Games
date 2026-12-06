@@ -16,6 +16,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
@@ -26,7 +27,7 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 /**
- * Mapas regenerables. Guardar: copia cada bloque de la región de la arena (comprimido por tramos
+ * Mapas regenerables. Guardar: copia cada bloque de la región de la arena (máximos exclusivos, comprimido por tramos
  * de bloques iguales) en data/maps/<arena>.map, con una firma de la región en <arena>.sig.
  * Restaurar: vuelve a poner los bloques por tramos de ticks (maps.restore-per-tick) para no
  * provocar lag. Un mapa no vale si la región o el mundo cambiaron desde que se guardó.
@@ -137,8 +138,14 @@ public final class MapService {
             int z = v[2] + (int) ((i / v[3]) % v[5]);
             int y = v[1] + (int) (i / ((long) v[3] * v[5]));
             String data = w.getBlockAt(x, y, z).getBlockData().getAsString();
+            if (data.length() > MAX_BLOCK_DATA_UTF_BYTES) {
+                return new SaveResult(false, "admin.arena.map-io", (int) i, max);
+            }
             Integer idx = index.get(data);
             if (idx == null) {
+                if (palette.size() >= MAX_PALETTE_ENTRIES) {
+                    return new SaveResult(false, "admin.arena.map-too-big", (int) Math.min(i + 1, Integer.MAX_VALUE), max);
+                }
                 idx = palette.size();
                 palette.add(data);
                 index.put(data, idx);
@@ -170,8 +177,14 @@ public final class MapService {
                 out.writeInt(runs.size() / 2);
                 for (int r : runs) out.writeInt(r);
             }
-            Files.move(tmp.toPath(), mapFile(a.name()).toPath(), StandardCopyOption.REPLACE_EXISTING);
-            Files.writeString(sigFile(a.name()).toPath(), signature(a), StandardCharsets.UTF_8);
+            if (tmp.length() <= 0 || tmp.length() > MAX_MAP_FILE_BYTES) {
+                tmp.delete();
+                return new SaveResult(false, "admin.arena.map-too-big", (int) Math.min(volume, Integer.MAX_VALUE), max);
+            }
+            moveReplace(tmp, mapFile(a.name()));
+            File sigTmp = new File(dir, a.name() + ".sig.tmp");
+            Files.writeString(sigTmp.toPath(), signature(a), StandardCharsets.UTF_8);
+            moveReplace(sigTmp, sigFile(a.name()));
         } catch (IOException ex) {
             plugin.getLogger().severe("No se pudo guardar el mapa de " + a.name() + ": " + ex.getMessage());
             return new SaveResult(false, "admin.arena.map-io", 0, 0);
@@ -179,12 +192,23 @@ public final class MapService {
         return new SaveResult(true, null, (int) volume, max);
     }
 
+    private static void moveReplace(File source, File target) throws IOException {
+        try {
+            Files.move(source.toPath(), target.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException ex) {
+            Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
     /** True si hay un mapa guardado y coincide con la región y el mundo actuales de la arena. */
     public boolean valid(Arena a) {
         if (a.bounds() == null || a.world() == null) return false;
-        if (!mapFile(a.name()).exists() || !sigFile(a.name()).exists()) return false;
+        File map = mapFile(a.name());
+        File sig = sigFile(a.name());
+        if (!map.isFile() || map.length() <= 0 || map.length() > MAX_MAP_FILE_BYTES || !sig.isFile()) return false;
         try {
-            return signature(a).equals(Files.readString(sigFile(a.name()).toPath(), StandardCharsets.UTF_8).trim());
+            return signature(a).equals(Files.readString(sig.toPath(), StandardCharsets.UTF_8).trim());
         } catch (IOException | RuntimeException ex) {
             return false;
         }
