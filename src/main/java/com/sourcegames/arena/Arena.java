@@ -69,8 +69,9 @@ public final class Arena {
 
     public void addWarp(Location from, Location to) {
         touchWorld(from);
-        if (to == null || to.getWorld() == null) {
-            throw new IllegalArgumentException("El destino del warp debe pertenecer a un mundo cargado.");
+        if (to == null || to.getWorld() == null
+                || !Double.isFinite(to.getX()) || !Double.isFinite(to.getY()) || !Double.isFinite(to.getZ())) {
+            throw new IllegalArgumentException("El destino del warp debe ser una ubicación válida en un mundo cargado.");
         }
         warps.add(new Warp(from.clone(), to.clone(), 1.0));
     }
