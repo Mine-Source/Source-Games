@@ -28,7 +28,9 @@ import java.util.UUID;
  * Dinero (Vault, opcional), puntos, objetos y comandos. Si el jugador está desconectado,
  * sus objetos y comandos se guardan en data/pending-rewards.yml y se entregan al volver.
  */
-public final class RewardService {\n\n    private static final long MAX_PENDING_REWARDS_BYTES = 32L * 1024L * 1024L;
+public final class RewardService {
+
+    private static final long MAX_PENDING_REWARDS_BYTES = 32L * 1024L * 1024L;
 
     public record Reward(double money, int points) {}
 
