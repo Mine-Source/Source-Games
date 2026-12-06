@@ -109,8 +109,12 @@ public final class BlockJournal {
 
         leftover = new ArrayList<>(yaml.getMapList("blocks"));
         if (leftover.isEmpty()) {
-            if (delete()) completeRecovery();
-            else plugin.getLogger().severe("No se pudo limpiar el journal vacío; los eventos seguirán bloqueados hasta poder borrarlo.");
+            if (delete()) {
+                completeRecovery();
+            } else {
+                plugin.getLogger().severe("No se pudo limpiar el journal vacío; los eventos seguirán bloqueados mientras se reintenta la limpieza.");
+                recovery = Bukkit.getScheduler().runTaskTimer(plugin, this::attempt, 20L * 3, 20L * 10);
+            }
             return;
         }
         plugin.getLogger().warning("Hay " + leftover.size() + " bloques de una partida interrumpida. Se restaurarán antes de iniciar eventos.");
