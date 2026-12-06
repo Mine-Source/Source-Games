@@ -12,6 +12,9 @@ import org.bukkit.plugin.RegisteredServiceProvider;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
@@ -106,10 +109,14 @@ public final class RewardService {
         for (Map<?, ?> c : commands) {
             String run = command(c, name);
             if (run.isEmpty()) continue;
-            if ("player".equals(mode(c))) {
-                p.performCommand(run);
-            } else {
-                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), run);
+            try {
+                if ("player".equals(mode(c))) {
+                    p.performCommand(run);
+                } else {
+                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), run);
+                }
+            } catch (RuntimeException ex) {
+                plugin.getLogger().warning("Falló un comando de recompensa para " + name + ": " + ex.getMessage());
             }
         }
     }
@@ -169,7 +176,14 @@ public final class RewardService {
     private void savePending() {
         try {
             pendingFile.getParentFile().mkdirs();
-            pending.save(pendingFile);
+            File tmp = new File(pendingFile.getParentFile(), pendingFile.getName() + ".tmp");
+            pending.save(tmp);
+            try {
+                Files.move(tmp.toPath(), pendingFile.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(tmp.toPath(), pendingFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (IOException ex) {
             plugin.getLogger().warning("No se pudieron guardar las recompensas pendientes: " + ex.getMessage());
         }
