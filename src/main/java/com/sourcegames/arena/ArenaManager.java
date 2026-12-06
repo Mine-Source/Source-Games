@@ -104,10 +104,10 @@ public final class ArenaManager {
         if (a.spawns().size() < min) out.add("spawns-few");
         boolean outside = false;
         if (a.exit() != null && (a.exit().getWorld() == null
-                || !a.world().equals(a.exit().getWorld().getName())
+                || (a.world() == null || !a.world().equals(a.exit().getWorld().getName()))
                 || (hasBounds && !a.contains(a.exit())))) outside = true;
         for (Location point : a.spawns()) {
-            if (point.getWorld() == null || !a.world().equals(point.getWorld().getName())
+            if (point.getWorld() == null || (a.world() == null || !a.world().equals(point.getWorld().getName()))
                     || (hasBounds && !a.contains(point))) outside = true;
         }
         for (Location point : a.checkpoints()) {
@@ -118,7 +118,7 @@ public final class ArenaManager {
 
         for (Arena.Warp w : a.warps()) {
             if (w.from().getWorld() == null || w.to().getWorld() == null
-                    || !a.world().equals(w.from().getWorld().getName())
+                    || (a.world() == null || !a.world().equals(w.from().getWorld().getName()))
                     || (hasBounds && !a.contains(w.from()))) {
                 out.add("warp");
                 break;
