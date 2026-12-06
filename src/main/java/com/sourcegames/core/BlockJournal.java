@@ -5,6 +5,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -35,6 +36,10 @@ public final class BlockJournal {
     private BukkitTask pendingWrite;
     private BukkitTask recovery;
     private int attempts;
+    private boolean recoveryStarted;
+    private boolean recoveryFinished;
+    private boolean recoveryWarningLogged;
+    private Runnable recoveryComplete;
 
     public BlockJournal(SourceGamesPlugin plugin) {
         this.plugin = plugin;
@@ -64,17 +69,53 @@ public final class BlockJournal {
         save(List.of());
     }
 
-    /** Al arrancar: carga lo que quedó de una partida interrumpida y lo restaura. */
-    public void startRecovery() {
-        if (!file.exists()) return;
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+    /**
+     * Al arrancar: carga y restaura el journal antes de permitir nuevas partidas o regenerar mapas.
+     * Si el archivo está corrupto o quedan bloques sin restaurar, no se ejecuta el callback:
+     * el sistema permanece bloqueado de forma segura y conserva el journal para recuperación.
+     */
+    public synchronized void startRecovery(Runnable onComplete) {
+        if (recoveryStarted) {
+            if (recoveryFinished && onComplete != null) onComplete.run();
+            else recoveryComplete = onComplete;
+            return;
+        }
+        recoveryStarted = true;
+        recoveryComplete = onComplete;
+        if (!file.exists()) {
+            completeRecovery();
+            return;
+        }
+
+        YamlConfiguration yaml = new YamlConfiguration();
+        try {
+            yaml.load(file);
+        } catch (IOException | InvalidConfigurationException ex) {
+            plugin.getLogger().severe("No se puede leer data/pending-blocks.yml. Se conserva sin modificar y se bloquean los eventos: "
+                    + ex.getMessage());
+            return;
+        }
+        if (!yaml.isList("blocks")) {
+            plugin.getLogger().severe("data/pending-blocks.yml no contiene una lista 'blocks'. Se conserva y se bloquean los eventos.");
+            return;
+        }
+
         leftover = new ArrayList<>(yaml.getMapList("blocks"));
         if (leftover.isEmpty()) {
             delete();
+            completeRecovery();
             return;
         }
-        plugin.getLogger().warning("Hay " + leftover.size() + " bloques de una partida interrumpida. Se restaurarán.");
+        plugin.getLogger().warning("Hay " + leftover.size() + " bloques de una partida interrumpida. Se restaurarán antes de iniciar eventos.");
         recovery = Bukkit.getScheduler().runTaskTimer(plugin, this::attempt, 20L * 3, 20L * 10);
+    }
+
+    private void completeRecovery() {
+        if (recoveryFinished) return;
+        recoveryFinished = true;
+        Runnable callback = recoveryComplete;
+        recoveryComplete = null;
+        if (callback != null) callback.run();
     }
 
     private synchronized void flushNow() {
@@ -110,30 +151,49 @@ public final class BlockJournal {
         List<Map<?, ?>> remaining = new ArrayList<>();
         int restored = 0;
         for (Map<?, ?> row : leftover) {
-            World w = Bukkit.getWorld(String.valueOf(row.get("world")));
+            if (!validRow(row)) {
+                remaining.add(row);
+                continue;
+            }
+            World w = Bukkit.getWorld((String) row.get("world"));
             if (w == null) {
                 remaining.add(row);
                 continue;
             }
             try {
-                BlockData data = Bukkit.createBlockData(String.valueOf(row.get("data")));
+                BlockData data = Bukkit.createBlockData((String) row.get("data"));
                 w.getBlockAt(num(row, "x"), num(row, "y"), num(row, "z")).setBlockData(data, false);
                 restored++;
-            } catch (IllegalArgumentException ex) {
-                plugin.getLogger().severe("Bloque no restaurable, se descarta: " + row + " (" + ex.getMessage() + ")");
+            } catch (RuntimeException ex) {
+                // Nunca descartar silenciosamente datos que no se pudieron restaurar.
+                remaining.add(row);
+                if (!recoveryWarningLogged) {
+                    plugin.getLogger().severe("Hay bloques pendientes que no se pueden restaurar. Se conserva el journal: " + ex.getMessage());
+                    recoveryWarningLogged = true;
+                }
             }
         }
         leftover = remaining;
         if (restored > 0) plugin.getLogger().info("Restaurados " + restored + " bloques de una partida interrumpida.");
 
-        if (leftover.isEmpty() || attempts >= MAX_ATTEMPTS) {
-            if (!leftover.isEmpty()) {
-                plugin.getLogger().severe(leftover.size() + " bloques no se pudieron restaurar (mundo sin cargar). "
-                        + "Revisa data/pending-blocks.yml.");
-            }
+        if (leftover.isEmpty()) {
             if (recovery != null) recovery.cancel();
             save(List.of());
+            completeRecovery();
+        } else if (attempts >= MAX_ATTEMPTS && !recoveryWarningLogged) {
+            plugin.getLogger().severe(leftover.size() + " bloques siguen pendientes (posiblemente mundo no cargado). "
+                    + "Se reintentará cada 10 segundos; los eventos permanecen bloqueados y data/pending-blocks.yml se conserva.");
+            recoveryWarningLogged = true;
         }
+    }
+
+    private static boolean validRow(Map<?, ?> row) {
+        return row != null
+                && row.get("world") instanceof String world && !world.isBlank()
+                && row.get("data") instanceof String data && !data.isBlank()
+                && row.get("x") instanceof Number
+                && row.get("y") instanceof Number
+                && row.get("z") instanceof Number;
     }
 
     /** Escribe la partida actual más lo pendiente de restaurar. Sin nada pendiente, borra el archivo. */
