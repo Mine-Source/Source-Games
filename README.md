@@ -37,9 +37,13 @@ Esta wiki explica cómo instalar el plugin, crear arenas para cada minijuego, co
 | Opcional | Vault (dinero en recompensas), PlaceholderAPI |
 
 **Instalar:**
-1. Descarga `SourceGames.zip` y extrae el `.jar` en la carpeta `plugins/`.
-2. Arranca el servidor una vez. Se crea `plugins/SourceGames/` con todos sus archivos.
-3. Revisa la consola: si hay errores de configuración, aparecen con la palabra `config.yml:` o `Juego '...'`.
+1. Descarga el archivo `SourceGames-1.4.2.jar` desde la Release o desde el artefacto de GitHub Actions (si instalas el artefacto, descarga el ZIP del artefacto y extrae el JAR).
+2. Copia únicamente el `.jar` en `plugins/`.
+3. Arranca Paper 1.21.11 con Java 21. Se crea `plugins/SourceGames/` con sus archivos de configuración y datos.
+4. Revisa la consola: si hay errores de configuración, aparecen con `config.yml:` o `Juego '...'`.
+5. Configura el lobby y las arenas desde `/games admin` antes de activar eventos para jugadores.
+
+**Importante:** Vault es opcional. Sin Vault, las recompensas de dinero se omiten; los puntos, objetos y comandos siguen funcionando. PlaceholderAPI también es opcional.
 
 > Si Vault no está instalado, las recompensas de dinero se ignoran y el resto funciona igual.
 

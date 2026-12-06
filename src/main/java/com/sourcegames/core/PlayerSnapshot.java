@@ -24,6 +24,9 @@ public final class PlayerSnapshot {
     private final int food;
     private final float saturation;
     private final int exp;
+    private final int level;
+    private final float expProgress;
+    private final int heldSlot;
     private final GameMode gameMode;
     private final Location location;
     private final boolean allowFlight;
@@ -33,7 +36,8 @@ public final class PlayerSnapshot {
     private final List<PotionEffect> effects;
 
     private PlayerSnapshot(ItemStack[] storage, ItemStack[] armor, ItemStack offHand, double health, int food,
-                           float saturation, int exp, GameMode gameMode, Location location, boolean allowFlight,
+                           float saturation, int exp, int level, float expProgress, int heldSlot,
+                           GameMode gameMode, Location location, boolean allowFlight,
                            boolean flying, float walkSpeed, float flySpeed, List<PotionEffect> effects) {
         this.storage = storage;
         this.armor = armor;
@@ -42,6 +46,9 @@ public final class PlayerSnapshot {
         this.food = food;
         this.saturation = saturation;
         this.exp = exp;
+        this.level = level;
+        this.expProgress = expProgress;
+        this.heldSlot = heldSlot;
         this.gameMode = gameMode;
         this.location = location;
         this.allowFlight = allowFlight;
@@ -61,6 +68,9 @@ public final class PlayerSnapshot {
                 p.getFoodLevel(),
                 p.getSaturation(),
                 p.getTotalExperience(),
+                p.getLevel(),
+                p.getExp(),
+                inv.getHeldItemSlot(),
                 p.getGameMode(),
                 p.getLocation().clone(),
                 p.getAllowFlight(),
@@ -81,6 +91,7 @@ public final class PlayerSnapshot {
         inv.setStorageContents(copy(storage));
         inv.setArmorContents(copy(armor));
         inv.setItemInOffHand(cloneItem(offHand));
+        inv.setHeldItemSlot(Math.max(0, Math.min(8, heldSlot)));
 
         for (PotionEffect active : p.getActivePotionEffects()) {
             p.removePotionEffect(active.getType());
@@ -96,7 +107,9 @@ public final class PlayerSnapshot {
         p.setFlySpeed(flySpeed);
         p.setFoodLevel(food);
         p.setSaturation(saturation);
-        p.setTotalExperience(exp);
+        p.setLevel(Math.max(0, level));
+        p.setExp(Math.max(0f, Math.min(0.999999f, expProgress)));
+        p.setTotalExperience(Math.max(0, exp));
         p.setHealth(Math.min(health, maxHealth(p)));
         if (location != null && location.getWorld() != null) p.teleport(location);
     }
@@ -109,6 +122,9 @@ public final class PlayerSnapshot {
         s.set("food", food);
         s.set("saturation", saturation);
         s.set("exp", exp);
+        s.set("level", level);
+        s.set("exp-progress", expProgress);
+        s.set("held-slot", heldSlot);
         s.set("gamemode", gameMode.name());
         s.set("location", location);
         s.set("allow-flight", allowFlight);
@@ -119,21 +135,66 @@ public final class PlayerSnapshot {
     }
 
     public static PlayerSnapshot readFrom(ConfigurationSection s) {
+        int totalExp = Math.max(0, s.getInt("exp", 0));
+        int savedLevel = s.contains("level") ? Math.max(0, s.getInt("level")) : levelFromTotal(totalExp);
+        float savedProgress = s.contains("exp-progress")
+                ? (float) Math.max(0.0, Math.min(0.999999, s.getDouble("exp-progress")))
+                : progressFromTotal(totalExp, savedLevel);
         return new PlayerSnapshot(
                 toItems(s.getList("storage")),
                 toItems(s.getList("armor")),
-                (ItemStack) s.get("offhand"),
+                s.get("offhand") instanceof ItemStack offhand ? offhand.clone() : null,
                 s.getDouble("health", 20.0),
                 s.getInt("food", 20),
                 (float) s.getDouble("saturation", 5.0),
-                s.getInt("exp", 0),
-                GameMode.valueOf(s.getString("gamemode", "SURVIVAL")),
-                (Location) s.get("location"),
+                totalExp,
+                savedLevel,
+                savedProgress,
+                Math.max(0, Math.min(8, s.getInt("held-slot", 0))),
+                safeGameMode(s.getString("gamemode", "SURVIVAL")),
+                s.get("location") instanceof Location location ? location : null,
                 s.getBoolean("allow-flight", false),
                 s.getBoolean("flying", false),
                 (float) s.getDouble("walk-speed", 0.2),
                 (float) s.getDouble("fly-speed", 0.1),
                 toEffects(s.getList("effects")));
+    }
+
+    /** Compatibilidad con snapshots 1.4.1 y anteriores, que solo guardaban experiencia total. */
+    private static int levelFromTotal(int total) {
+        int level = 0;
+        int remaining = Math.max(0, total);
+        while (level < 21863) {
+            int needed = xpToNext(level);
+            if (remaining < needed) break;
+            remaining -= needed;
+            level++;
+        }
+        return level;
+    }
+
+    private static float progressFromTotal(int total, int level) {
+        int remaining = Math.max(0, total);
+        int current = 0;
+        for (int i = 0; i < level && i < 21863; i++) {
+            remaining -= xpToNext(i);
+            current++;
+        }
+        return Math.max(0f, Math.min(0.999999f, (float) Math.max(0, remaining) / xpToNext(current)));
+    }
+
+    private static int xpToNext(int level) {
+        if (level <= 15) return 2 * level + 7;
+        if (level <= 30) return 5 * level - 38;
+        return 9 * level - 158;
+    }
+
+    private static GameMode safeGameMode(String value) {
+        try {
+            return GameMode.valueOf(value == null ? "SURVIVAL" : value.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            return GameMode.SURVIVAL;
+        }
     }
 
     private static double maxHealth(Player p) {
@@ -154,7 +215,7 @@ public final class PlayerSnapshot {
     private static ItemStack[] toItems(List<?> list) {
         if (list == null) return new ItemStack[0];
         ItemStack[] out = new ItemStack[list.size()];
-        for (int i = 0; i < out.length; i++) out[i] = (ItemStack) list.get(i);
+        for (int i = 0; i < out.length; i++) out[i] = list.get(i) instanceof ItemStack item ? item.clone() : null;
         return out;
     }
 

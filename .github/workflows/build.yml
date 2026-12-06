@@ -1,12 +1,11 @@
 name: Build and Release
 
-# Desarrollo: cada push a main compila y sube un artefacto con la versión y el commit. No crea releases.
-# Publicación: solo las etiquetas vX.Y.Z crean una release. Una release ya publicada nunca se reemplaza.
-
 on:
   push:
     branches: [main]
     tags: ['v*']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -31,14 +30,13 @@ jobs:
         run: |
           VERSION=$(mvn -q -B help:evaluate -Dexpression=project.version -DforceStdout)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Versión del pom: $VERSION"
 
       - name: Validar etiqueta de publicación
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           EXPECTED="v${{ steps.version.outputs.version }}"
           if [ "$GITHUB_REF_NAME" != "$EXPECTED" ]; then
-            echo "La etiqueta $GITHUB_REF_NAME no coincide con la versión del pom ($EXPECTED). Corrígela antes de publicar."
+            echo "La etiqueta no coincide con la versión del pom: $EXPECTED"
             exit 1
           fi
 
@@ -48,23 +46,35 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "Ya existe la release $GITHUB_REF_NAME. Las versiones publicadas no se reemplazan: sube una versión nueva."
+            echo "La release ya existe; publica una versión nueva."
             exit 1
           fi
 
       - name: Compilar y empaquetar
-        run: mvn -B package
+        run: mvn -B clean package
 
-      - name: Comprobar el jar generado
+      - name: Validar contenido del JAR
+        shell: bash
         run: |
-          COUNT=$(ls target/SourceGames-*.jar 2>/dev/null | wc -l)
-          if [ "$COUNT" -ne 1 ]; then
-            echo "Se esperaba exactamente un jar SourceGames-*.jar y se encontraron $COUNT."
-            ls -la target
+          set -euo pipefail
+          mapfile -t jars < <(find target -maxdepth 1 -type f -name 'SourceGames-*.jar')
+          if [ "${#jars[@]}" -ne 1 ]; then
+            echo "Se esperaba un único JAR SourceGames; encontrados: ${#jars[@]}"
             exit 1
           fi
+          JAR="${jars[0]}"
+          jar tf "$JAR" > target/jar-contents.txt
+          for entry in plugin.yml com/sourcegames/SourceGamesPlugin.class org/sqlite/JDBC.class config.yml games/parkour.yml lang/es.yml menus.yml; do
+            if ! grep -Fqx "$entry" target/jar-contents.txt; then
+              echo "Falta en el JAR: $entry"
+              exit 1
+            fi
+          done
+          unzip -p "$JAR" plugin.yml | grep -Fq 'main: com.sourcegames.SourceGamesPlugin'
+          echo "JAR correcto: descriptor, clase principal, SQLite y recursos esenciales."
 
       - name: Subir artefacto de desarrollo
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: SourceGames-${{ steps.version.outputs.version }}-${{ github.sha }}
@@ -72,12 +82,9 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publicar release (solo etiquetas v*)
+      - name: Publicar release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" target/SourceGames-*.jar \
-            --verify-tag \
-            --title "SourceGames $GITHUB_REF_NAME" \
-            --generate-notes
+          gh release create "$GITHUB_REF_NAME" target/SourceGames-*.jar --verify-tag --title "SourceGames $GITHUB_REF_NAME" --generate-notes

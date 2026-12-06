@@ -159,7 +159,7 @@ public final class MapService {
     public void restore(Arena a, boolean instant, Runnable after) {
         a.setBusy(true);
         a.setResetting(true);
-        Loaded loaded = load(a.name());
+        Loaded loaded = load(a);
         if (loaded == null) {
             finish(a, false, after);
             return;
@@ -168,31 +168,76 @@ public final class MapService {
     }
 
     private void finish(Arena a, boolean ok, Runnable after) {
-        a.setResetting(false);
         if (ok) {
             a.setDirty(false);
+            a.setResetting(false);
+            a.setBusy(false);
         } else {
-            plugin.getLogger().severe("El mapa de " + a.name() + " no se pudo regenerar. Guárdalo de nuevo con Guardar mapa.");
+            // Nunca liberar una arena cuyo mundo pudo quedar parcialmente modificado.
+            a.setDirty(true);
+            a.setResetting(true);
+            a.setBusy(true);
+            plugin.getLogger().severe("El mapa de " + a.name()
+                    + " no se pudo regenerar. La arena queda bloqueada para evitar nuevas partidas.");
         }
-        a.setBusy(false);
         plugin.arenas().save();
         if (after != null) after.run();
     }
 
-    private Loaded load(String name) {
+    private Loaded load(Arena arena) {
+        String name = arena.name();
         File f = mapFile(name);
-        if (!f.exists()) return null;
+        if (!f.isFile()) return null;
         try (DataInputStream in = new DataInputStream(new GZIPInputStream(new FileInputStream(f)))) {
             String world = in.readUTF();
-            Header h = new Header(world, in.readInt(), in.readInt(), in.readInt(), in.readInt(), in.readInt(), in.readInt());
-            int n = in.readInt();
-            BlockData[] palette = new BlockData[n];
-            for (int i = 0; i < n; i++) palette[i] = Bukkit.createBlockData(in.readUTF());
+            Header h = new Header(world, in.readInt(), in.readInt(), in.readInt(),
+                    in.readInt(), in.readInt(), in.readInt());
+
+            // El archivo debe describir exactamente la región configurada. No aceptar tamaños
+            // arbitrarios: evita asignaciones enormes y restauraciones fuera de la arena.
+            int[] expected = region(arena.bounds());
+            if (!world.equals(arena.world()) || h.sx() != expected[3] || h.sy() != expected[4]
+                    || h.sz() != expected[5] || h.minX() != expected[0]
+                    || h.minY() != expected[1] || h.minZ() != expected[2]) {
+                throw new IOException("el encabezado no coincide con la arena actual");
+            }
+            long volume = (long) h.sx() * h.sy() * h.sz();
+            int maxBlocks = plugin.getConfig().getInt("maps.max-blocks", 300000);
+            if (h.sx() < 1 || h.sy() < 1 || h.sz() < 1 || volume > maxBlocks) {
+                throw new IOException("dimensiones fuera de límites: " + volume);
+            }
+
+            int paletteSize = in.readInt();
+            if (paletteSize < 1 || paletteSize > Math.min(volume, 65536L)) {
+                throw new IOException("tamaño de paleta inválido: " + paletteSize);
+            }
+            BlockData[] palette = new BlockData[paletteSize];
+            for (int i = 0; i < paletteSize; i++) {
+                palette[i] = Bukkit.createBlockData(in.readUTF());
+            }
+
             int runCount = in.readInt();
-            int[] runs = new int[runCount * 2];
-            for (int i = 0; i < runs.length; i++) runs[i] = in.readInt();
+            if (runCount < 1 || runCount > volume) {
+                throw new IOException("cantidad de tramos inválida: " + runCount);
+            }
+            int[] runs = new int[Math.multiplyExact(runCount, 2)];
+            long restored = 0;
+            for (int i = 0; i < runCount; i++) {
+                int paletteIndex = in.readInt();
+                int count = in.readInt();
+                if (paletteIndex < 0 || paletteIndex >= paletteSize || count < 1) {
+                    throw new IOException("tramo inválido en índice " + i);
+                }
+                restored += count;
+                if (restored > volume) throw new IOException("los tramos exceden el volumen del mapa");
+                runs[i * 2] = paletteIndex;
+                runs[i * 2 + 1] = count;
+            }
+            if (restored != volume || in.read() != -1) {
+                throw new IOException("longitud de mapa inconsistente o datos sobrantes");
+            }
             return new Loaded(h, palette, runs);
-        } catch (IOException | IllegalArgumentException ex) {
+        } catch (IOException | IllegalArgumentException | ArithmeticException ex) {
             plugin.getLogger().severe("Mapa dañado o ilegible: " + name + " (" + ex.getMessage() + ")");
             return null;
         }
