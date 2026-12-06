@@ -13,7 +13,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
 /** Snapshots de jugadores en partida, persistidos para recuperarlos tras un reinicio. */
-public final class PendingStore {
+public final class PendingStore {\n\n    private static final long MAX_PENDING_FILE_BYTES = 32L * 1024L * 1024L;
 
     private final SourceGamesPlugin plugin;
     private final File file;
@@ -25,6 +25,11 @@ public final class PendingStore {
         this.file = new File(plugin.getDataFolder(), "data/pending.yml");
         this.yaml = new YamlConfiguration();
         if (file.exists()) {
+            if (!file.isFile() || file.length() <= 0 || file.length() > MAX_PENDING_FILE_BYTES) {
+                healthy = false;
+                plugin.blockRecovery("data/pending.yml está vacío, no es un archivo o supera 32 MiB; se conserva sin modificar");
+                return;
+            }
             try {
                 yaml.load(file);
             } catch (IOException | InvalidConfigurationException ex) {
