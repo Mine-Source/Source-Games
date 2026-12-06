@@ -1,5 +1,8 @@
 name: Build and Release
 
+# Desarrollo: cada push a main compila y sube un artefacto con la versión y el commit. No crea releases.
+# Publicación: solo las etiquetas vX.Y.Z crean una release. Una release ya publicada nunca se reemplaza.
+
 on:
   push:
     branches: [main]
@@ -23,40 +26,58 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Compilar y empaquetar
-        run: mvn -B package
-
       - name: Obtener versión del pom
         id: version
         run: |
           VERSION=$(mvn -q -B help:evaluate -Dexpression=project.version -DforceStdout)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Versión: $VERSION"
+          echo "Versión del pom: $VERSION"
 
-      - name: Subir artefacto
-        uses: actions/upload-artifact@v4
-        with:
-          name: SourceGames-jar
-          path: target/SourceGames-*.jar
-
-      - name: Crear release desde etiqueta
+      - name: Validar etiqueta de publicación
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: target/SourceGames-*.jar
-          generate_release_notes: true
+        run: |
+          EXPECTED="v${{ steps.version.outputs.version }}"
+          if [ "$GITHUB_REF_NAME" != "$EXPECTED" ]; then
+            echo "La etiqueta $GITHUB_REF_NAME no coincide con la versión del pom ($EXPECTED). Corrígela antes de publicar."
+            exit 1
+          fi
 
-      - name: Recrear release automático desde main
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+      - name: Impedir reemplazar una versión publicada
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: v${{ steps.version.outputs.version }}
         run: |
-          # Borra el release y la etiqueta anteriores (si existen) y crea uno nuevo.
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release delete "$TAG" --yes --cleanup-tag
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Ya existe la release $GITHUB_REF_NAME. Las versiones publicadas no se reemplazan: sube una versión nueva."
+            exit 1
           fi
-          gh release create "$TAG" target/SourceGames-*.jar \
-            --title "SourceGames $TAG" \
-            --target "$GITHUB_SHA" \
+
+      - name: Compilar y empaquetar
+        run: mvn -B package
+
+      - name: Comprobar el jar generado
+        run: |
+          COUNT=$(ls target/SourceGames-*.jar 2>/dev/null | wc -l)
+          if [ "$COUNT" -ne 1 ]; then
+            echo "Se esperaba exactamente un jar SourceGames-*.jar y se encontraron $COUNT."
+            ls -la target
+            exit 1
+          fi
+
+      - name: Subir artefacto de desarrollo
+        uses: actions/upload-artifact@v4
+        with:
+          name: SourceGames-${{ steps.version.outputs.version }}-${{ github.sha }}
+          path: target/SourceGames-*.jar
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publicar release (solo etiquetas v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" target/SourceGames-*.jar \
+            --verify-tag \
+            --title "SourceGames $GITHUB_REF_NAME" \
             --generate-notes
