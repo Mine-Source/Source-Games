@@ -122,7 +122,7 @@ public final class BlockJournal {
         YamlConfiguration yaml = new YamlConfiguration();
         try {
             yaml.load(file);
-        } catch (IOException | InvalidConfigurationException ex) {
+        } catch (IOException | InvalidConfigurationException | RuntimeException ex) {
             plugin.getLogger().severe("No se puede leer data/pending-blocks.yml. Se conserva sin modificar y se bloquean los eventos: "
                     + ex.getMessage());
             return;
