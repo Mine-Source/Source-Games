@@ -34,7 +34,7 @@ public final class BlockJournal {
     private final File file;
     private List<Map<?, ?>> leftover = new ArrayList<>();
     private Map<Location, BlockData> live;
-    private long lastWrite;
+    private long lastWriteNanos;
     private BukkitTask pendingWrite;
     private BukkitTask recovery;
     private int attempts;
@@ -51,7 +51,7 @@ public final class BlockJournal {
     /** La partida avisa cada cambio. Escribe como mucho cada 2 segundos. */
     public synchronized void sessionChanged(Map<Location, BlockData> changes) {
         live = changes;
-        if (System.currentTimeMillis() - lastWrite >= 2000L) {
+        if (System.nanoTime() - lastWriteNanos >= 2_000_000_000L) {
             flushNow();
         } else if (pendingWrite == null) {
             pendingWrite = Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -157,7 +157,11 @@ public final class BlockJournal {
     }
 
     private synchronized void flushNow() {
-        lastWrite = System.currentTimeMillis();
+        if (pendingWrite != null) {
+            pendingWrite.cancel();
+            pendingWrite = null;
+        }
+        lastWriteNanos = System.nanoTime();
         save(live == null ? List.of() : rowsOf(live));
     }
 
