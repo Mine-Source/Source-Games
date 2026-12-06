@@ -139,8 +139,9 @@ public final class Arena {
                 || !a.getWorld().equals(b.getWorld())) {
             throw new IllegalArgumentException("Los dos límites deben estar en el mismo mundo.");
         }
-        touchWorld(a);
-        touchWorld(b);
+        // El nuevo par de límites define el mundo de la arena; los puntos antiguos
+        // de otros mundos quedarán marcados como inválidos por ArenaManager.problems().
+        world = a.getWorld().getName();
         Vector min = new Vector(
                 Math.floor(Math.min(a.getX(), b.getX())),
                 Math.floor(Math.min(a.getY(), b.getY())),
