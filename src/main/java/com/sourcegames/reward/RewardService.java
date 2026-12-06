@@ -71,15 +71,20 @@ public final class RewardService {
         if (block == null) block = rewards.getConfigurationSection("participation");
         if (block == null) return new Reward(0, 0);
 
-        double money = block.getDouble("money", 0) * mult;
-        int points = (int) Math.round(block.getInt("points", 0) * mult);
+        double configuredMoney = block.getDouble("money", 0);
+        double money = Double.isFinite(mult) && mult >= 0 && Double.isFinite(configuredMoney)
+                && configuredMoney >= 0 ? configuredMoney * mult : 0;
+        if (!Double.isFinite(money)) money = 0;
+        int points = (int) Math.round(block.getInt("points", 0) * (Double.isFinite(mult) && mult >= 0 ? mult : 0));
         pay(id, money);
         deliver(id, name, block.getMapList("items"), block.getMapList("commands"));
 
         ConfigurationSection bonus = rewards.getConfigurationSection("random-bonus");
-        if (bonus != null && bonus.getBoolean("enabled", false)
-                && Math.random() < bonus.getDouble("chance", 0.1)) {
-            deliver(id, name, List.of(), bonus.getMapList("commands"));
+        if (bonus != null && bonus.getBoolean("enabled", false)) {
+            double chance = bonus.getDouble("chance", 0.1);
+            if (Double.isFinite(chance) && chance > 0 && chance <= 1 && Math.random() < chance) {
+                deliver(id, name, List.of(), bonus.getMapList("commands"));
+            }
         }
         return new Reward(money, points);
     }
@@ -143,11 +148,12 @@ public final class RewardService {
         Material material = Material.matchMaterial(String.valueOf(entry.get("material")));
         if (material == null) return null;
         int amount = entry.get("amount") instanceof Number n ? n.intValue() : 1;
-        return new ItemStack(material, Math.max(1, amount));
+        amount = Math.max(1, Math.min(material.getMaxStackSize(), amount));
+        return new ItemStack(material, amount);
     }
 
     private void pay(UUID id, double amount) {
-        if (amount <= 0 || economy == null || depositMethod == null) return;
+        if (!Double.isFinite(amount) || amount <= 0 || economy == null || depositMethod == null) return;
         try {
             depositMethod.invoke(economy, Bukkit.getOfflinePlayer(id), amount);
         } catch (ReflectiveOperationException ex) {
