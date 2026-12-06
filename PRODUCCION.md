@@ -58,7 +58,7 @@ La compilación y las comprobaciones del JAR validan el empaquetado, no sustituy
 ## Comportamiento seguro y limitaciones
 - Si `data/pending-blocks.yml`, `data/pending.yml` o `data/pending-rewards.yml` está corrupto o no se puede escribir, SourceGames conserva los datos, bloquea nuevos eventos y registra el error. No borres esos archivos: respáldalos y revisa la consola antes de intervenir.
 - Si un mundo referenciado por el journal no está cargado, la recuperación reintenta cada 10 segundos. Mientras tanto, no se inician eventos ni se regeneran mapas que puedan pisar esos cambios.
-- Las recompensas configuradas como `as: console` ejecutan comandos con permisos de consola. Configura únicamente comandos de confianza.
+- Los comandos de recompensa se ejecutan como jugador si no se indica `as`. Usa `as: console` explícitamente solo cuando sea imprescindible; esos comandos tienen permisos de consola y deben ser de confianza.
 - La entrega de recompensas pendientes es de tipo *al menos una vez*: un cierre abrupto en el instante entre la entrega y el borrado de la cola podría repetir una recompensa no idempotente. No uses comandos de recompensa que no toleren repetición si necesitas garantías de una sola ejecución.
 - Las estadísticas no incluyen protección contra farming con cuentas alternas.
 - Guardar snapshots grandes de mapas y su lectura inicial usan acceso al mundo en el hilo principal; limita el tamaño de las arenas y realiza estas operaciones en horas de baja actividad.
