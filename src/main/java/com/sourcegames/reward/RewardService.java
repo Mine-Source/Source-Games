@@ -5,6 +5,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -34,13 +35,22 @@ public final class RewardService {
     private final SourceGamesPlugin plugin;
     private final File pendingFile;
     private final YamlConfiguration pending;
+    private boolean pendingHealthy = true;
     private Object economy;
     private Method depositMethod;
 
     public RewardService(SourceGamesPlugin plugin) {
         this.plugin = plugin;
         this.pendingFile = new File(plugin.getDataFolder(), "data/pending-rewards.yml");
-        this.pending = YamlConfiguration.loadConfiguration(pendingFile);
+        this.pending = new YamlConfiguration();
+        if (pendingFile.exists()) {
+            try {
+                pending.load(pendingFile);
+            } catch (IOException | InvalidConfigurationException ex) {
+                pendingHealthy = false;
+                plugin.blockRecovery("data/pending-rewards.yml está corrupto; se conserva para recuperación manual: " + ex.getMessage());
+            }
+        }
         hookVault();
     }
 
@@ -90,6 +100,8 @@ public final class RewardService {
         }
         return new Reward(money, points);
     }
+
+    public boolean isHealthy() { return pendingHealthy; }
 
     /** Objetos y comandos: al jugador si está conectado, si no se guardan para después. */
     private void deliver(UUID id, String name, List<Map<?, ?>> items, List<Map<?, ?>> commands) {
