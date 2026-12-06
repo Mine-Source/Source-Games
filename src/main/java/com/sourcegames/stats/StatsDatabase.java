@@ -287,9 +287,18 @@ public final class StatsDatabase {
         executor.shutdown();
         try {
             if (!executor.awaitTermination(15, TimeUnit.SECONDS)) {
-                plugin.getLogger().severe("Estadísticas: no terminaron de guardarse todas las partidas en 15 s.");
+                plugin.getLogger().severe("Estadísticas: la cola no terminó en 15 s; se cancelarán las tareas aún no iniciadas.");
+                List<Runnable> dropped = executor.shutdownNow();
+                if (!dropped.isEmpty()) {
+                    plugin.getLogger().severe("Estadísticas: " + dropped.size()
+                            + " operaciones quedaron sin ejecutar durante el apagado.");
+                }
+                // Espera breve a la tarea activa. El cierre de la conexión también adquiere dbLock,
+                // por lo que nunca se cierra mientras un hilo la está utilizando.
+                executor.awaitTermination(5, TimeUnit.SECONDS);
             }
         } catch (InterruptedException ie) {
+            executor.shutdownNow();
             Thread.currentThread().interrupt();
         }
         synchronized (dbLock) {
