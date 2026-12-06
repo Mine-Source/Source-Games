@@ -170,7 +170,7 @@ public final class Arena {
     }
 
     public boolean isAvailable() {
-        return enabled && !busy && isReady();
+        return enabled && !busy && !dirty && !resetting && isReady();
     }
 
     /** Spawn número index (0 based). Sin posiciones repetidas: pedir un spawn inexistente es un error. */
