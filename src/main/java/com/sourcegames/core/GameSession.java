@@ -66,7 +66,6 @@ public final class GameSession {
             Player p = Bukkit.getPlayer(e.getKey());
             if (p == null) continue;
             snapshots.put(e.getKey(), e.getValue());
-            plugin.pending().save(e.getKey(), e.getValue());
             alive.add(e.getKey());
             players.add(p);
         }
