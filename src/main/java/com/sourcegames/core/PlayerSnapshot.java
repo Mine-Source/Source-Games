@@ -24,6 +24,9 @@ public final class PlayerSnapshot {
     private final int food;
     private final float saturation;
     private final int exp;
+    private final int level;
+    private final float expProgress;
+    private final int heldSlot;
     private final GameMode gameMode;
     private final Location location;
     private final boolean allowFlight;
@@ -33,7 +36,8 @@ public final class PlayerSnapshot {
     private final List<PotionEffect> effects;
 
     private PlayerSnapshot(ItemStack[] storage, ItemStack[] armor, ItemStack offHand, double health, int food,
-                           float saturation, int exp, GameMode gameMode, Location location, boolean allowFlight,
+                           float saturation, int exp, int level, float expProgress, int heldSlot,
+                           GameMode gameMode, Location location, boolean allowFlight,
                            boolean flying, float walkSpeed, float flySpeed, List<PotionEffect> effects) {
         this.storage = storage;
         this.armor = armor;
@@ -42,6 +46,9 @@ public final class PlayerSnapshot {
         this.food = food;
         this.saturation = saturation;
         this.exp = exp;
+        this.level = level;
+        this.expProgress = expProgress;
+        this.heldSlot = heldSlot;
         this.gameMode = gameMode;
         this.location = location;
         this.allowFlight = allowFlight;
@@ -61,6 +68,9 @@ public final class PlayerSnapshot {
                 p.getFoodLevel(),
                 p.getSaturation(),
                 p.getTotalExperience(),
+                p.getLevel(),
+                p.getExp(),
+                inv.getHeldItemSlot(),
                 p.getGameMode(),
                 p.getLocation().clone(),
                 p.getAllowFlight(),
@@ -81,6 +91,7 @@ public final class PlayerSnapshot {
         inv.setStorageContents(copy(storage));
         inv.setArmorContents(copy(armor));
         inv.setItemInOffHand(cloneItem(offHand));
+        inv.setHeldItemSlot(Math.max(0, Math.min(8, heldSlot)));
 
         for (PotionEffect active : p.getActivePotionEffects()) {
             p.removePotionEffect(active.getType());
@@ -96,7 +107,9 @@ public final class PlayerSnapshot {
         p.setFlySpeed(flySpeed);
         p.setFoodLevel(food);
         p.setSaturation(saturation);
-        p.setTotalExperience(exp);
+        p.setLevel(Math.max(0, level));
+        p.setExp(Math.max(0f, Math.min(1f, expProgress)));
+        p.setTotalExperience(Math.max(0, exp));
         p.setHealth(Math.min(health, maxHealth(p)));
         if (location != null && location.getWorld() != null) p.teleport(location);
     }
@@ -109,6 +122,9 @@ public final class PlayerSnapshot {
         s.set("food", food);
         s.set("saturation", saturation);
         s.set("exp", exp);
+        s.set("level", level);
+        s.set("exp-progress", expProgress);
+        s.set("held-slot", heldSlot);
         s.set("gamemode", gameMode.name());
         s.set("location", location);
         s.set("allow-flight", allowFlight);
@@ -126,14 +142,25 @@ public final class PlayerSnapshot {
                 s.getDouble("health", 20.0),
                 s.getInt("food", 20),
                 (float) s.getDouble("saturation", 5.0),
-                s.getInt("exp", 0),
-                GameMode.valueOf(s.getString("gamemode", "SURVIVAL")),
-                (Location) s.get("location"),
+                Math.max(0, s.getInt("exp", 0)),
+                Math.max(0, s.getInt("level", 0)),
+                (float) Math.max(0.0, Math.min(1.0, s.getDouble("exp-progress", 0.0))),
+                Math.max(0, Math.min(8, s.getInt("held-slot", 0))),
+                safeGameMode(s.getString("gamemode", "SURVIVAL")),
+                s.get("location") instanceof Location location ? location : null,
                 s.getBoolean("allow-flight", false),
                 s.getBoolean("flying", false),
                 (float) s.getDouble("walk-speed", 0.2),
                 (float) s.getDouble("fly-speed", 0.1),
                 toEffects(s.getList("effects")));
+    }
+
+    private static GameMode safeGameMode(String value) {
+        try {
+            return GameMode.valueOf(value == null ? "SURVIVAL" : value.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            return GameMode.SURVIVAL;
+        }
     }
 
     private static double maxHealth(Player p) {
