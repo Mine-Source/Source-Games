@@ -162,9 +162,16 @@ public final class GameRegistry {
         for (Map<?, ?> item : c.getMapList(path + ".items")) {
             Object mat = item.get("material");
             org.bukkit.Material m = mat == null ? null : org.bukkit.Material.matchMaterial(String.valueOf(mat));
-            if (m == null || !m.isItem()) errors.add(path + ".items: material no válido: " + mat);
-            if (item.get("amount") instanceof Number n && (n.intValue() < 1 || n.intValue() > 64)) {
-                errors.add(path + ".items: amount debe estar entre 1 y 64");
+            if (m == null || !m.isItem()) {
+                errors.add(path + ".items: material no válido: " + mat);
+            }
+            if (item.get("amount") instanceof Number n) {
+                double amount = n.doubleValue();
+                int maxStack = m == null ? 64 : m.getMaxStackSize();
+                if (!Double.isFinite(amount) || amount != Math.rint(amount)
+                        || amount < 1 || amount > maxStack) {
+                    errors.add(path + ".items: amount debe ser un entero entre 1 y " + maxStack);
+                }
             }
         }
         for (Map<?, ?> cmd : c.getMapList(path + ".commands")) {
