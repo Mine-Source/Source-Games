@@ -307,17 +307,10 @@ public final class GameListener implements Listener {
         if (s == null || !s.isRunning() || !s.isAlive(p.getUniqueId())) return;
         if (s.isInternalTeleport(p.getUniqueId())) return;
         Location to = e.getTo();
-        if (to == null || s.arena().contains(to) || nearWarpTarget(s, to)) return;
-        var risky = java.util.EnumSet.of(
-                PlayerTeleportEvent.TeleportCause.COMMAND,
-                PlayerTeleportEvent.TeleportCause.PLUGIN,
-                PlayerTeleportEvent.TeleportCause.ENDER_PEARL,
-                PlayerTeleportEvent.TeleportCause.CHORUS_FRUIT,
-                PlayerTeleportEvent.TeleportCause.NETHER_PORTAL,
-                PlayerTeleportEvent.TeleportCause.END_PORTAL,
-                PlayerTeleportEvent.TeleportCause.END_GATEWAY,
-                PlayerTeleportEvent.TeleportCause.UNKNOWN);
-        if (risky.contains(e.getCause())) {
+        // Política fail-closed: durante una partida solo se permiten destinos dentro de la arena
+        // o en un warp configurado. No depender de una lista de causas que puede quedar obsoleta
+        // cuando Paper/Bukkit o un plugin añadan nuevas formas de teletransporte.
+        if (to == null || (!s.arena().contains(to) && !nearWarpTarget(s, to))) {
             e.setCancelled(true);
             plugin.messages().send(p, "blocked");
         }
