@@ -155,7 +155,7 @@ public final class RewardService {
 
     private static String mode(Map<?, ?> c) {
         Object as = c.get("as");
-        return as == null ? "console" : String.valueOf(as).toLowerCase(Locale.ROOT);
+        return as == null ? "player" : String.valueOf(as).toLowerCase(Locale.ROOT);
     }
 
     private ItemStack toStack(Map<?, ?> entry) {
