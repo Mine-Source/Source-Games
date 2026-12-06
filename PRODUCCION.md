@@ -1,53 +1,67 @@
-# SourceGames 1.4.2 — Validación previa a la beta pública
+# SourceGames 1.4.3 — Auditoría de endurecimiento y validación para beta
 
-## Estado de validación automatizada
+## Estado comprobado
 - [x] Compilación Maven con Java 21 en GitHub Actions.
-- [x] Empaquetado del JAR y comprobación de `plugin.yml`, clase principal, driver SQLite y recursos esenciales.
-- [x] Pull Request con endurecimiento de recuperación de jugadores y validación de snapshots de mapas.
+- [x] Validación del JAR: descriptor, clase principal, SQLite y recursos esenciales.
+- [x] Recuperación de bloques antes de restaurar mapas de arenas tras un reinicio.
+- [x] Journal corrupto o con bloques irrecuperables: se conserva y bloquea el inicio de eventos; no se descarta silenciosamente.
+- [x] Arenas sucias/en regeneración y nombres inválidos: no se consideran utilizables.
+- [x] Teletransportes externos fuera de una partida: bloqueados por defecto.
+- [x] Guardado atómico de snapshots de jugador, recompensas pendientes y journal.
+- [x] Archivos de recuperación corruptos o no escribibles: se conservan, se informa el error y se bloquean nuevos eventos.
+- [x] Protección de arenas contra fuego, fluidos, crecimiento, pistones, explosiones y cambios de bloques por entidades.
+- [x] Cierre de SQLite endurecido para evitar cerrar la conexión mientras una tarea la utiliza.
+- [x] SQLite JDBC actualizado a 3.54.1.0.
+- [x] Workflow CI con permisos de lectura por defecto; solo el job de publicación recibe permiso de escritura.
 
-La compilación correcta demuestra que el código compila y que los recursos esenciales están dentro del JAR. **No demuestra** que todos los flujos funcionen en un servidor real. La beta debe comenzar en un servidor de pruebas o una copia del servidor, con backup previo.
+La compilación y las comprobaciones del JAR validan el empaquetado, no sustituyen pruebas dentro de un servidor Paper real. Esta versión debe pasar primero por una beta controlada, con copia de seguridad del servidor y del mundo de arenas.
 
 ## Instalación
 1. Usa Paper 1.21.11 y Java 21.
-2. Descarga `SourceGames-1.4.2.jar` de la Release o extrae el JAR del artefacto de GitHub Actions.
-3. Copia el JAR a `plugins/` y arranca el servidor.
-4. Comprueba que la consola muestre `SourceGames 1.4.2 habilitado` y que no haya excepciones asociadas al plugin.
-5. Vault es opcional para dinero; PlaceholderAPI es opcional para placeholders.
-6. En `/games admin`, configura el lobby general, crea arenas y pulsa **Verificar arena** antes de habilitarlas.
+2. **Migración de mapas 1.4.3:** vuelve a guardar los snapshots de todas las arenas con `reset-map: true` desde Administración antes de habilitarlas. Se corrigió el límite máximo exclusivo de las regiones; los snapshots antiguos se rechazan deliberadamente para no restaurar bloques fuera de la arena.
+3. Descarga `SourceGames-1.4.3.jar` desde la Release o extrae el JAR del artefacto de GitHub Actions.
+4. Copia el JAR a `plugins/` y arranca el servidor.
+5. Comprueba que la consola muestre `SourceGames 1.4.3 habilitado` sin excepciones del plugin.
+6. Vault es opcional para dinero; PlaceholderAPI es opcional para placeholders.
+7. En `/games admin`, configura el lobby general, crea arenas y pulsa **Verificar arena** antes de habilitarlas.
 
-## Pruebas recomendadas antes de abrir a todos
+## Pruebas de aceptación antes de producción
 
-### Flujo básico
+### Funciones
 - [ ] Abrir `/games` y navegar todas las opciones del menú.
-- [ ] Abrir `/games admin` con OP y comprobar que un jugador normal no puede abrirlo ni ejecutar sus acciones.
-- [ ] Crear una arena por cada modalidad habilitada, verificarla y comenzar una partida manual.
-- [ ] Probar inscripción, salida, cuenta regresiva, cancelación y evento automático.
-- [ ] Probar los ocho modos: Sumo, Knockback, Boxing, Parkour, Dropper, TNT Run, Spleef y Block Party.
+- [ ] Verificar que un jugador normal no puede abrir Administración ni ejecutar comandos administrativos.
+- [ ] Crear y verificar una arena por cada modalidad que se vaya a habilitar.
+- [ ] Probar inscripción, salida, cuenta regresiva, cancelación, inicio manual y evento automático.
+- [ ] Probar Sumo, Knockback, Boxing, Parkour, Dropper, TNT Run, Spleef y Block Party.
 
-### Integridad del jugador
-- [ ] Entrar con inventario, armadura, mano secundaria, barra rápida, experiencia, efectos, hambre, vida y modo de juego personalizados.
-- [ ] Completar y cancelar una partida; verificar que se restaura el estado original y la ubicación configurada.
-- [ ] Desconectarse durante inscripción y durante una partida; volver y verificar la recuperación.
-- [ ] Reiniciar el servidor durante una partida y comprobar recuperación de jugadores y bloques.
-- [ ] Probar una recompensa con inventario lleno y otra con jugador desconectado.
+### Estado del jugador
+- [ ] Entrar con inventario, armadura, mano secundaria, ranura seleccionada, experiencia, efectos, hambre, vida y modo personalizados.
+- [ ] Completar y cancelar una partida; comprobar que se restaura el estado y el destino configurado.
+- [ ] Desconectarse durante inscripción y partida; volver y comprobar la recuperación.
+- [ ] Reiniciar el servidor durante una partida; comprobar recuperación de jugador y bloques.
+- [ ] Probar recompensas con inventario lleno y con el jugador desconectado.
 
 ### Seguridad
-- [ ] Probar `/home`, `/warp`, `/spawn`, `/tp`, perlas y portales durante la partida.
-- [ ] Probar cubos, cofres, yunques, mesas, camas, marcos, soportes de armadura y explosiones en las arenas.
-- [ ] Confirmar que los jugadores no pueden editar arenas ni usar `/games admin` sin `sourcegames.admin`.
-- [ ] Verificar que un jugador no puede entrar a una arena incompleta o que está regenerándose.
+- [ ] Probar `/home`, `/warp`, `/spawn`, `/tp`, perlas y portales durante una partida.
+- [ ] Probar cubos, cofres, yunques, mesas, camas, marcos, soportes de armadura y explosiones.
+- [ ] Confirmar que jugadores sin permiso no pueden editar arenas ni ejecutar comandos de administración.
+- [ ] Confirmar que arenas incompletas, sucias o en regeneración no admiten partidas.
 
-### Mapas, persistencia y rendimiento
+### Persistencia, mapas y rendimiento
 - [ ] Guardar y restaurar mapas de TNT Run, Spleef y Block Party.
-- [ ] Cambiar límites después de guardar un mapa: la copia anterior debe rechazarse y la arena no debe jugarse hasta guardar de nuevo.
+- [ ] Cambiar los límites tras guardar un mapa; el snapshot anterior debe rechazarse.
 - [ ] Confirmar que estadísticas y récords sobreviven al reinicio.
-- [ ] Probar con la concurrencia esperada del servidor y observar TPS/MSPT, memoria y consola.
+- [ ] Simular cierre inesperado y comprobar que el journal se restaura antes que los mapas.
+- [ ] Probar la concurrencia esperada y observar TPS/MSPT, memoria, consola y tiempos de regeneración.
 - [ ] Revisar `plugins/SourceGames/logs/` y `plugins/SourceGames/backups/`.
 
-## Criterio de salida de beta
-Abrir el evento a toda la comunidad solo después de completar los flujos críticos: inventario/experiencia, desconexión, reinicio, recompensas, mapas y permisos. Mantén una copia de `plugins/SourceGames/` y del mundo de arenas antes de la primera prueba. Si aparece una excepción, desactiva `events.enabled`, conserva los logs y reporta el stack trace.
-
-## Limitaciones conocidas
+## Comportamiento seguro y limitaciones
+- Si `data/pending-blocks.yml`, `data/pending.yml` o `data/pending-rewards.yml` está corrupto o no se puede escribir, SourceGames conserva los datos, bloquea nuevos eventos y registra el error. No borres esos archivos: respáldalos y revisa la consola antes de intervenir.
+- Si un mundo referenciado por el journal no está cargado, la recuperación reintenta cada 10 segundos. Mientras tanto, no se inician eventos ni se regeneran mapas que puedan pisar esos cambios.
+- Los comandos de recompensa se ejecutan como jugador si no se indica `as`. Usa `as: console` explícitamente solo cuando sea imprescindible; esos comandos tienen permisos de consola y deben ser de confianza.
+- La entrega de recompensas pendientes es de tipo *al menos una vez*: un cierre abrupto en el instante entre la entrega y el borrado de la cola podría repetir una recompensa no idempotente. No uses comandos de recompensa que no toleren repetición si necesitas garantías de una sola ejecución.
 - Las estadísticas no incluyen protección contra farming con cuentas alternas.
-- Los comandos de recompensa configurados como `as: console` se ejecutan con permisos de consola; configura únicamente comandos de confianza.
-- La regeneración de mapas presupone que el mundo de la arena está cargado y que el mapa guardado corresponde exactamente a sus límites.
+- Guardar snapshots de mapas, capturar los cambios del journal y comenzar su recuperación usan acceso al mundo en el hilo principal. El límite está fijado en 300.000 bloques; aun así, realiza guardados y pruebas de restauración en horas de baja actividad y vigila MSPT.
+
+## Criterio de salida de beta
+No abrir los eventos a toda la comunidad hasta completar las pruebas críticas de estado del jugador, desconexión, reinicio, recompensas, mapas y permisos. Mantén copia de `plugins/SourceGames/` y del mundo de arenas antes de probar. Si aparece una excepción, desactiva `events.enabled`, conserva los logs y el journal y comparte el stack trace.

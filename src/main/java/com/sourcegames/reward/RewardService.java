@@ -5,6 +5,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -12,6 +13,9 @@ import org.bukkit.plugin.RegisteredServiceProvider;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,18 +30,35 @@ import java.util.UUID;
  */
 public final class RewardService {
 
+    private static final long MAX_PENDING_REWARDS_BYTES = 32L * 1024L * 1024L;
+
     public record Reward(double money, int points) {}
 
     private final SourceGamesPlugin plugin;
     private final File pendingFile;
     private final YamlConfiguration pending;
+    private boolean pendingHealthy = true;
     private Object economy;
     private Method depositMethod;
+    private boolean economyWarningLogged;
 
     public RewardService(SourceGamesPlugin plugin) {
         this.plugin = plugin;
         this.pendingFile = new File(plugin.getDataFolder(), "data/pending-rewards.yml");
-        this.pending = YamlConfiguration.loadConfiguration(pendingFile);
+        this.pending = new YamlConfiguration();
+        if (pendingFile.exists()) {
+            if (!pendingFile.isFile() || pendingFile.length() <= 0 || pendingFile.length() > MAX_PENDING_REWARDS_BYTES) {
+                pendingHealthy = false;
+                plugin.blockRecovery("data/pending-rewards.yml está vacío, no es un archivo o supera 32 MiB; se conserva sin modificar");
+            } else {
+                try {
+                    pending.load(pendingFile);
+                } catch (IOException | InvalidConfigurationException | RuntimeException ex) {
+                    pendingHealthy = false;
+                    plugin.blockRecovery("data/pending-rewards.yml está corrupto; se conserva para recuperación manual: " + ex.getMessage());
+                }
+            }
+        }
         hookVault();
     }
 
@@ -68,18 +89,27 @@ public final class RewardService {
         if (block == null) block = rewards.getConfigurationSection("participation");
         if (block == null) return new Reward(0, 0);
 
-        double money = block.getDouble("money", 0) * mult;
-        int points = (int) Math.round(block.getInt("points", 0) * mult);
-        pay(id, money);
+        double configuredMoney = block.getDouble("money", 0);
+        double money = Double.isFinite(mult) && mult >= 0 && Double.isFinite(configuredMoney)
+                && configuredMoney >= 0 ? configuredMoney * mult : 0;
+        if (!Double.isFinite(money)) money = 0;
+        long scaledPoints = Math.round(block.getInt("points", 0)
+                * (Double.isFinite(mult) && mult >= 0 ? mult : 0));
+        int points = (int) Math.max(0L, Math.min(Integer.MAX_VALUE, scaledPoints));
+        if (money > 0 && !pay(id, money)) money = 0;
         deliver(id, name, block.getMapList("items"), block.getMapList("commands"));
 
         ConfigurationSection bonus = rewards.getConfigurationSection("random-bonus");
-        if (bonus != null && bonus.getBoolean("enabled", false)
-                && Math.random() < bonus.getDouble("chance", 0.1)) {
-            deliver(id, name, List.of(), bonus.getMapList("commands"));
+        if (bonus != null && bonus.getBoolean("enabled", false)) {
+            double chance = bonus.getDouble("chance", 0.1);
+            if (Double.isFinite(chance) && chance > 0 && chance <= 1 && Math.random() < chance) {
+                deliver(id, name, List.of(), bonus.getMapList("commands"));
+            }
         }
         return new Reward(money, points);
     }
+
+    public boolean isHealthy() { return pendingHealthy; }
 
     /** Objetos y comandos: al jugador si está conectado, si no se guardan para después. */
     private void deliver(UUID id, String name, List<Map<?, ?>> items, List<Map<?, ?>> commands) {
@@ -106,10 +136,20 @@ public final class RewardService {
         for (Map<?, ?> c : commands) {
             String run = command(c, name);
             if (run.isEmpty()) continue;
-            if ("player".equals(mode(c))) {
-                p.performCommand(run);
-            } else {
-                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), run);
+            String executionMode = mode(c);
+            if (!"player".equals(executionMode) && !"console".equals(executionMode)) {
+                plugin.getLogger().warning("Modo de ejecución inválido en una recompensa para " + name
+                        + "; comando omitido por seguridad: " + executionMode);
+                continue;
+            }
+            try {
+                if ("player".equals(executionMode)) {
+                    p.performCommand(run);
+                } else {
+                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), run);
+                }
+            } catch (RuntimeException ex) {
+                plugin.getLogger().warning("Falló un comando de recompensa para " + name + ": " + ex.getMessage());
             }
         }
     }
@@ -123,26 +163,42 @@ public final class RewardService {
 
     private static String mode(Map<?, ?> c) {
         Object as = c.get("as");
-        return as == null ? "console" : String.valueOf(as).toLowerCase(Locale.ROOT);
+        return as == null ? "player" : String.valueOf(as).toLowerCase(Locale.ROOT);
     }
 
     private ItemStack toStack(Map<?, ?> entry) {
         Material material = Material.matchMaterial(String.valueOf(entry.get("material")));
         if (material == null) return null;
         int amount = entry.get("amount") instanceof Number n ? n.intValue() : 1;
-        return new ItemStack(material, Math.max(1, amount));
+        amount = Math.max(1, Math.min(material.getMaxStackSize(), amount));
+        return new ItemStack(material, amount);
     }
 
-    private void pay(UUID id, double amount) {
-        if (amount <= 0 || economy == null || depositMethod == null) return;
+    private boolean pay(UUID id, double amount) {
+        if (!Double.isFinite(amount) || amount <= 0) return false;
+        if (economy == null || depositMethod == null) {
+            if (!economyWarningLogged) {
+                plugin.getLogger().warning("Hay recompensas de dinero configuradas, pero Vault/Economy no está disponible. "
+                        + "El dinero no se contabilizará; usa comandos de recompensa si no quieres Vault.");
+                economyWarningLogged = true;
+            }
+            return false;
+        }
         try {
-            depositMethod.invoke(economy, Bukkit.getOfflinePlayer(id), amount);
+            Object response = depositMethod.invoke(economy, Bukkit.getOfflinePlayer(id), amount);
+            if (response == null) return false;
+            Method success = response.getClass().getMethod("transactionSuccess");
+            boolean ok = Boolean.TRUE.equals(success.invoke(response));
+            if (!ok) plugin.getLogger().warning("Vault rechazó un depósito de recompensa para " + id + ".");
+            return ok;
         } catch (ReflectiveOperationException ex) {
             plugin.getLogger().warning("No se pudo depositar dinero: " + ex.getMessage());
+            return false;
         }
     }
 
     private synchronized void storePending(UUID id, List<Map<?, ?>> items, List<Map<?, ?>> commands) {
+        if (!pendingHealthy) return;
         String base = id + ".";
         List<Map<?, ?>> savedItems = new ArrayList<>(pending.getMapList(base + "items"));
         savedItems.addAll(items);
@@ -155,6 +211,7 @@ public final class RewardService {
 
     /** Entrega lo que quedó pendiente mientras el jugador estaba desconectado. */
     public synchronized void deliverPending(Player p) {
+        if (!pendingHealthy) return;
         String base = p.getUniqueId() + ".";
         List<Map<?, ?>> items = pending.getMapList(base + "items");
         List<Map<?, ?>> commands = pending.getMapList(base + "commands");
@@ -166,12 +223,31 @@ public final class RewardService {
         plugin.messages().send(p, "rewards.delivered");
     }
 
-    private void savePending() {
+    private boolean savePending() {
+        if (!pendingHealthy) return false;
         try {
+            if (pending.getKeys(false).isEmpty()) {
+                if (!pendingFile.exists() || pendingFile.delete()) return true;
+                throw new IOException("no se pudo borrar el archivo de recompensas vacío");
+            }
             pendingFile.getParentFile().mkdirs();
-            pending.save(pendingFile);
-        } catch (IOException ex) {
-            plugin.getLogger().warning("No se pudieron guardar las recompensas pendientes: " + ex.getMessage());
+            File tmp = new File(pendingFile.getParentFile(), pendingFile.getName() + ".tmp");
+            pending.save(tmp);
+            if (tmp.length() <= 0 || tmp.length() > MAX_PENDING_REWARDS_BYTES) {
+                tmp.delete();
+                throw new IOException("pending-rewards.yml supera el límite de 32 MiB");
+            }
+            try {
+                Files.move(tmp.toPath(), pendingFile.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(tmp.toPath(), pendingFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            return true;
+        } catch (IOException | RuntimeException ex) {
+            pendingHealthy = false;
+            plugin.blockRecovery("no se pudieron guardar recompensas pendientes: " + ex.getMessage());
+            return false;
         }
     }
 }

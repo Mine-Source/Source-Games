@@ -37,7 +37,7 @@ Esta wiki explica cómo instalar el plugin, crear arenas para cada minijuego, co
 | Opcional | Vault (dinero en recompensas), PlaceholderAPI |
 
 **Instalar:**
-1. Descarga el archivo `SourceGames-1.4.2.jar` desde la Release o desde el artefacto de GitHub Actions (si instalas el artefacto, descarga el ZIP del artefacto y extrae el JAR).
+1. Descarga el archivo `SourceGames-1.4.3.jar` desde la Release o desde el artefacto de GitHub Actions (si instalas el artefacto, descarga el ZIP del artefacto y extrae el JAR).
 2. Copia únicamente el `.jar` en `plugins/`.
 3. Arranca Paper 1.21.11 con Java 21. Se crea `plugins/SourceGames/` con sus archivos de configuración y datos.
 4. Revisa la consola: si hay errores de configuración, aparecen con `config.yml:` o `Juego '...'`.

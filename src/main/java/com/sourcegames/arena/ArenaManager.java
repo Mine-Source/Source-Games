@@ -42,7 +42,9 @@ public final class ArenaManager {
         for (String key : root.getKeys(false)) {
             ConfigurationSection s = root.getConfigurationSection(key);
             if (!key.matches("[A-Za-z0-9_-]{1,32}")) {
-                plugin.getLogger().warning("Arena con nombre no válido en data/arenas.yml: '" + key + "'. Renómbrala (solo letras, números, _ y -).");
+                plugin.getLogger().severe("Arena con nombre no válido en data/arenas.yml: '" + key
+                        + "'. Se ignora por seguridad; usa solo letras, números, _ y -.");
+                continue;
             }
             if (s != null) arenas.put(key, Arena.load(key, s));
         }
@@ -82,6 +84,10 @@ public final class ArenaManager {
     public List<String> problems(Arena a) {
         List<String> out = new ArrayList<>(a.problems());
         YamlConfiguration game = plugin.games().config(a.gameId());
+        if (game == null) {
+            out.add("game");
+            return out;
+        }
         int min = game.getInt("min-players", 2);
         boolean hasBounds = !out.contains("boundaries");
         boolean worldLoaded = a.world() != null && org.bukkit.Bukkit.getWorld(a.world()) != null;
@@ -96,31 +102,60 @@ public final class ArenaManager {
         if (!allowed.isEmpty() && a.world() != null && !allowed.contains(a.world())) out.add("world-not-allowed");
 
         if (a.spawns().size() < min) out.add("spawns-few");
-        if (hasBounds) {
-            boolean outside = a.exit() != null && !a.contains(a.exit());
-            for (Location sp : a.spawns()) {
-                if (!a.contains(sp)) outside = true;
-            }
-            if (outside) out.add("outside");
+        boolean outside = false;
+        if (a.exit() != null && (a.exit().getWorld() == null
+                || (a.world() == null || !a.world().equals(a.exit().getWorld().getName()))
+                || (hasBounds && !a.contains(a.exit())))) outside = true;
+        for (Location point : a.spawns()) {
+            if (point.getWorld() == null || (a.world() == null || !a.world().equals(point.getWorld().getName()))
+                    || (hasBounds && !a.contains(point))) outside = true;
         }
+        for (Location point : a.checkpoints()) {
+            if (point.getWorld() == null || a.world() == null || !a.world().equals(point.getWorld().getName())
+                    || (hasBounds && !a.contains(point))) outside = true;
+        }
+        if (outside) out.add("outside");
+
         for (Arena.Warp w : a.warps()) {
-            if (w.to().getWorld() == null) {
+            if (w.from().getWorld() == null || w.to().getWorld() == null
+                    || (a.world() == null || !a.world().equals(w.from().getWorld().getName()))
+                    || (hasBounds && !a.contains(w.from()))
+                    || !Double.isFinite(w.to().getX()) || !Double.isFinite(w.to().getY())
+                    || !Double.isFinite(w.to().getZ())
+                    || org.bukkit.Bukkit.getWorld(w.to().getWorld().getName()) == null) {
                 out.add("warp");
                 break;
             }
         }
         if (hasBounds && worldLoaded && List.of("tntrun", "spleef", "blockparty").contains(a.gameId())) {
-            org.bukkit.Material want = "spleef".equals(a.gameId())
-                    ? org.bukkit.Material.matchMaterial(game.getString("block-material", "")) : null;
-            boolean floor = false;
-            for (org.bukkit.block.Block b : a.floorBlocks()) {
-                org.bukkit.Material m = b.getType();
-                if (m.isSolid() && (want == null || m == want)) {
-                    floor = true;
-                    break;
+            double width = Math.ceil(a.bounds().getWidthX());
+            double depth = Math.ceil(a.bounds().getWidthZ());
+            long floorArea;
+            try {
+                if (!Double.isFinite(width) || !Double.isFinite(depth) || width < 1 || depth < 1) {
+                    floorArea = Long.MAX_VALUE;
+                } else {
+                    floorArea = Math.multiplyExact((long) width, (long) depth);
                 }
+            } catch (ArithmeticException ex) {
+                floorArea = Long.MAX_VALUE;
             }
-            if (!floor) out.add("floor");
+            int maxFloorArea = Math.max(1, Math.min(300000, plugin.getConfig().getInt("maps.max-blocks", 300000)));
+            if (floorArea > maxFloorArea) {
+                out.add("bounds-too-large");
+            } else {
+                org.bukkit.Material want = "spleef".equals(a.gameId())
+                        ? org.bukkit.Material.matchMaterial(game.getString("block-material", "")) : null;
+                boolean floor = false;
+                for (org.bukkit.block.Block b : a.floorBlocks()) {
+                    org.bukkit.Material m = b.getType();
+                    if (m.isSolid() && (want == null || m == want)) {
+                        floor = true;
+                        break;
+                    }
+                }
+                if (!floor) out.add("floor");
+            }
         }
         if ("spleef".equals(a.gameId())) {
             org.bukkit.Material floorMat = org.bukkit.Material.matchMaterial(game.getString("block-material", ""));
@@ -149,6 +184,7 @@ public final class ArenaManager {
 
     public List<Arena> availableFor(String gameId) {
         List<Arena> out = new ArrayList<>();
+        if (!plugin.isRecoveryReady()) return out;
         for (Arena a : arenas.values()) {
             if (a.gameId().equals(gameId) && a.isAvailable() && problems(a).isEmpty()) out.add(a);
         }

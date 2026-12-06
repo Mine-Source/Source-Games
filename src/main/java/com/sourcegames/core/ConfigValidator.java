@@ -76,8 +76,8 @@ public final class ConfigValidator {
         for (String w : c.getStringList("world-control.worlds")) {
             if (org.bukkit.Bukkit.getWorld(w) == null) e.add("world-control.worlds: el mundo " + w + " no está cargado (aviso)");
         }
-        range(e, c, "maps.max-blocks", 1000, 2000000);
-        range(e, c, "maps.restore-per-tick", 100, 100000);
+        range(e, c, "maps.max-blocks", 1000, 300000);
+        range(e, c, "maps.restore-per-tick", 100, 10000);
         range(e, c, "rewards.multiplier", 0, 100);
         if (c.getString("stats.database-file", "").isBlank()) e.add("stats.database-file no puede estar vacío");
         range(e, c, "backups.keep", 1, 100);
@@ -114,7 +114,9 @@ public final class ConfigValidator {
             return;
         }
         double v = c.getDouble(key);
-        if (v < min || v > max) e.add(key + " debe estar entre " + min + " y " + max + " (valor: " + v + ")");
+        if (!Double.isFinite(v) || v < min || v > max) {
+            e.add(key + " debe ser un número finito entre " + min + " y " + max + " (valor: " + v + ")");
+        }
     }
 
     private static void enumCheck(List<String> e, ConfigurationSection c, String key, Iterable<String> allowed) {

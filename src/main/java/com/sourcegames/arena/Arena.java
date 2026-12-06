@@ -59,17 +59,21 @@ public final class Arena {
     public List<Location> spawns() { return spawns; }
     public List<Location> checkpoints() { return checkpoints; }
 
-    public void setExit(Location loc) { exit = loc.clone(); touchWorld(loc); }
-    public void addSpawn(Location loc) { spawns.add(loc.clone()); touchWorld(loc); }
+    public void setExit(Location loc) { touchWorld(loc); exit = loc.clone(); }
+    public void addSpawn(Location loc) { touchWorld(loc); spawns.add(loc.clone()); }
     public void clearSpawns() { spawns.clear(); }
-    public void addCheckpoint(Location loc) { checkpoints.add(loc.clone()); touchWorld(loc); }
+    public void addCheckpoint(Location loc) { touchWorld(loc); checkpoints.add(loc.clone()); }
     public void clearCheckpoints() { checkpoints.clear(); }
 
     public List<Warp> warps() { return warps; }
 
     public void addWarp(Location from, Location to) {
-        warps.add(new Warp(from.clone(), to.clone(), 1.0));
         touchWorld(from);
+        if (to == null || to.getWorld() == null
+                || !Double.isFinite(to.getX()) || !Double.isFinite(to.getY()) || !Double.isFinite(to.getZ())) {
+            throw new IllegalArgumentException("El destino del warp debe ser una ubicación válida en un mundo cargado.");
+        }
+        warps.add(new Warp(from.clone(), to.clone(), 1.0));
     }
 
     public void clearWarps() { warps.clear(); }
@@ -85,8 +89,8 @@ public final class Arena {
     public void clearHazardMaterials() { hazardMaterials.clear(); }
 
     public void addHazardPoint(Location loc) {
-        hazardPoints.add(loc.toBlockLocation());
         touchWorld(loc);
+        hazardPoints.add(loc.toBlockLocation());
     }
 
     public void clearHazardPoints() { hazardPoints.clear(); }
@@ -135,7 +139,17 @@ public final class Arena {
 
     /** Límites con dos esquinas (ambas incluidas). El límite máximo se extiende un bloque. */
     public void setBounds(Location a, Location b) {
-        touchWorld(a);
+        if (a == null || b == null || a.getWorld() == null || b.getWorld() == null
+                || !a.getWorld().equals(b.getWorld())) {
+            throw new IllegalArgumentException("Los dos límites deben estar en el mismo mundo.");
+        }
+        if (!Double.isFinite(a.getX()) || !Double.isFinite(a.getY()) || !Double.isFinite(a.getZ())
+                || !Double.isFinite(b.getX()) || !Double.isFinite(b.getY()) || !Double.isFinite(b.getZ())) {
+            throw new IllegalArgumentException("Las coordenadas de los límites deben ser finitas.");
+        }
+        // El nuevo par de límites define el mundo de la arena; los puntos antiguos
+        // de otros mundos quedarán marcados como inválidos por ArenaManager.problems().
+        world = a.getWorld().getName();
         Vector min = new Vector(
                 Math.floor(Math.min(a.getX(), b.getX())),
                 Math.floor(Math.min(a.getY(), b.getY())),
@@ -148,7 +162,14 @@ public final class Arena {
     }
 
     private void touchWorld(Location loc) {
-        if (world == null && loc.getWorld() != null) world = loc.getWorld().getName();
+        if (loc == null || loc.getWorld() == null) {
+            throw new IllegalArgumentException("La ubicación debe pertenecer a un mundo cargado.");
+        }
+        String locationWorld = loc.getWorld().getName();
+        if (world == null) world = locationWorld;
+        else if (!world.equals(locationWorld)) {
+            throw new IllegalArgumentException("Todos los puntos de un arena deben pertenecer al mismo mundo.");
+        }
     }
 
     /** Minijuegos que necesitan una meta o zona de aterrizaje. */
@@ -170,7 +191,7 @@ public final class Arena {
     }
 
     public boolean isAvailable() {
-        return enabled && !busy && isReady();
+        return enabled && !busy && !dirty && !resetting && isReady();
     }
 
     /** Spawn número index (0 based). Sin posiciones repetidas: pedir un spawn inexistente es un error. */
@@ -187,7 +208,9 @@ public final class Arena {
 
     /** True si se puede colocar un punto aquí: sin límites todavía, cualquier punto; con límites, solo dentro. */
     public boolean canPlace(Location loc) {
-        return bounds == null || contains(loc);
+        return loc != null && loc.getWorld() != null
+                && (world == null || world.equals(loc.getWorld().getName()))
+                && (bounds == null || contains(loc));
     }
 
     public boolean contains(Location loc) {

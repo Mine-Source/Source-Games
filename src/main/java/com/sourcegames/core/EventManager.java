@@ -180,7 +180,7 @@ public final class EventManager {
     }
 
     private boolean beginSignup(Arena a) {
-        if (phase != Phase.IDLE || !a.isAvailable() || !plugin.arenas().problems(a).isEmpty()) return false;
+        if (!plugin.isRecoveryReady() || phase != Phase.IDLE || !a.isAvailable() || !plugin.arenas().problems(a).isEmpty()) return false;
         arena = a;
         arena.setBusy(true);
         phase = Phase.SIGNUP;
@@ -238,8 +238,19 @@ public final class EventManager {
             session.start(entries);
         } catch (RuntimeException ex) {
             plugin.getLogger().severe("No se pudo iniciar el evento: " + ex);
-            if (session != null) session.cancel("error");
-            else resetIdle();
+            if (session != null) {
+                session.cancel("error");
+            } else {
+                // Si falla el constructor antes de asignar la sesión, los inscritos ya no están
+                // en signups: restaurarlos explícitamente para no dejarlos en el lobby ni perder
+                // su inventario/estado en la sesión actual.
+                for (Map.Entry<UUID, PlayerSnapshot> entry : entries.entrySet()) {
+                    Player player = Bukkit.getPlayer(entry.getKey());
+                    if (player != null) entry.getValue().restore(player);
+                    plugin.pending().remove(entry.getKey());
+                }
+                resetIdle();
+            }
             return;
         }
 
@@ -271,8 +282,11 @@ public final class EventManager {
             return;
         }
         PlayerSnapshot snap = PlayerSnapshot.capture(p);
+        if (!plugin.pending().save(id, snap)) {
+            plugin.messages().send(p, "signup.closed");
+            return;
+        }
         signups.put(id, snap);
-        plugin.pending().save(id, snap);
         Location lobby = plugin.lobbyFor(arena);
         if (lobby != null) p.teleport(lobby);
         plugin.messages().send(p, "signup.joined", "game", plainGameName(),
@@ -327,14 +341,23 @@ public final class EventManager {
             plugin.messages().send(p, "eliminated", "game", s.game().plainName());
             return;
         }
-        PlayerSnapshot snap = plugin.pending().take(p.getUniqueId());
-        if (snap != null && plugin.getConfig().getBoolean("session-recovery", true)) {
-            snap.restore(p);
-            Location home = snap.location();
-            if (home == null || home.getWorld() == null || plugin.arenas().anyContaining(home) != null) {
-                Location lobby = plugin.globalLobby();
-                if (lobby != null) p.teleport(lobby);
+        PlayerSnapshot snap = plugin.pending().get(p.getUniqueId());
+        if (snap != null) {
+            if (plugin.getConfig().getBoolean("session-recovery", true)) {
+                try {
+                    snap.restore(p);
+                } catch (RuntimeException ex) {
+                    plugin.blockRecovery("no se pudo restaurar al jugador " + p.getUniqueId() + ": " + ex.getMessage());
+                    plugin.getLogger().severe("El snapshot de " + p.getUniqueId() + " se conserva para reintentar.");
+                    return;
+                }
+                Location home = snap.location();
+                if (home == null || home.getWorld() == null || plugin.arenas().anyContaining(home) != null) {
+                    Location lobby = plugin.globalLobby();
+                    if (lobby != null) p.teleport(lobby);
+                }
             }
+            plugin.pending().remove(p.getUniqueId());
         }
         plugin.rewards().deliverPending(p);
     }

@@ -88,8 +88,8 @@ public final class PlayerSnapshot {
     public void restore(Player p) {
         PlayerInventory inv = p.getInventory();
         inv.clear();
-        inv.setStorageContents(copy(storage));
-        inv.setArmorContents(copy(armor));
+        inv.setStorageContents(copyToLength(storage, inv.getStorageContents().length));
+        inv.setArmorContents(copyToLength(armor, inv.getArmorContents().length));
         inv.setItemInOffHand(cloneItem(offHand));
         inv.setHeldItemSlot(Math.max(0, Math.min(8, heldSlot)));
 
@@ -103,15 +103,19 @@ public final class PlayerSnapshot {
         p.setGameMode(gameMode);
         p.setAllowFlight(allowFlight);
         p.setFlying(flying && allowFlight);
-        p.setWalkSpeed(walkSpeed);
-        p.setFlySpeed(flySpeed);
-        p.setFoodLevel(food);
-        p.setSaturation(saturation);
-        p.setLevel(Math.max(0, level));
-        p.setExp(Math.max(0f, Math.min(0.999999f, expProgress)));
+        p.setWalkSpeed(clampFinite(walkSpeed, 0.2f, -1f, 1f));
+        p.setFlySpeed(clampFinite(flySpeed, 0.1f, -1f, 1f));
+        p.setFoodLevel(Math.max(0, Math.min(20, food)));
+        p.setSaturation(clampFinite(saturation, 5f, 0f, 20f));
+        p.setLevel(Math.max(0, Math.min(21863, level)));
+        p.setExp(clampFinite(expProgress, 0f, 0f, 0.999999f));
         p.setTotalExperience(Math.max(0, exp));
-        p.setHealth(Math.min(health, maxHealth(p)));
-        if (location != null && location.getWorld() != null) p.teleport(location);
+        double max = maxHealth(p);
+        double safeHealth = Double.isFinite(health) ? Math.max(0.1, Math.min(health, max)) : max;
+        p.setHealth(safeHealth);
+        if (location != null && location.getWorld() != null
+                && Double.isFinite(location.getX()) && Double.isFinite(location.getY())
+                && Double.isFinite(location.getZ())) p.teleport(location);
     }
 
     public void writeTo(ConfigurationSection s) {
@@ -141,8 +145,8 @@ public final class PlayerSnapshot {
                 ? (float) Math.max(0.0, Math.min(0.999999, s.getDouble("exp-progress")))
                 : progressFromTotal(totalExp, savedLevel);
         return new PlayerSnapshot(
-                toItems(s.getList("storage")),
-                toItems(s.getList("armor")),
+                toItems(s.getList("storage"), 36),
+                toItems(s.getList("armor"), 4),
                 s.get("offhand") instanceof ItemStack offhand ? offhand.clone() : null,
                 s.getDouble("health", 20.0),
                 s.getInt("food", 20),
@@ -212,11 +216,24 @@ public final class PlayerSnapshot {
         return out;
     }
 
-    private static ItemStack[] toItems(List<?> list) {
-        if (list == null) return new ItemStack[0];
-        ItemStack[] out = new ItemStack[list.size()];
-        for (int i = 0; i < out.length; i++) out[i] = list.get(i) instanceof ItemStack item ? item.clone() : null;
+    private static ItemStack[] toItems(List<?> list, int expectedLength) {
+        ItemStack[] out = new ItemStack[expectedLength];
+        if (list == null) return out;
+        for (int i = 0; i < Math.min(out.length, list.size()); i++) {
+            out[i] = list.get(i) instanceof ItemStack item ? item.clone() : null;
+        }
         return out;
+    }
+
+    private static ItemStack[] copyToLength(ItemStack[] source, int length) {
+        ItemStack[] out = new ItemStack[length];
+        if (source == null) return out;
+        for (int i = 0; i < Math.min(source.length, length); i++) out[i] = cloneItem(source[i]);
+        return out;
+    }
+
+    private static float clampFinite(float value, float fallback, float min, float max) {
+        return Float.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
     }
 
     private static List<PotionEffect> toEffects(List<?> list) {

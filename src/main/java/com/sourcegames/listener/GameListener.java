@@ -114,6 +114,7 @@ public final class GameListener implements Listener {
 
     @EventHandler
     public void onAttack(EntityDamageByEntityEvent e) {
+        if (e.isCancelled()) return;
         if (!(e.getEntity() instanceof Player victim)) {
             if (e.getEntity() instanceof org.bukkit.entity.ArmorStand && e.getDamager() instanceof Player dp
                     && restrictedAt(dp, e.getEntity().getLocation())) {
@@ -307,28 +308,13 @@ public final class GameListener implements Listener {
         if (s == null || !s.isRunning() || !s.isAlive(p.getUniqueId())) return;
         if (s.isInternalTeleport(p.getUniqueId())) return;
         Location to = e.getTo();
-        if (to == null || s.arena().contains(to) || nearWarpTarget(s, to)) return;
-        var risky = java.util.EnumSet.of(
-                PlayerTeleportEvent.TeleportCause.COMMAND,
-                PlayerTeleportEvent.TeleportCause.PLUGIN,
-                PlayerTeleportEvent.TeleportCause.ENDER_PEARL,
-                PlayerTeleportEvent.TeleportCause.CHORUS_FRUIT,
-                PlayerTeleportEvent.TeleportCause.NETHER_PORTAL,
-                PlayerTeleportEvent.TeleportCause.END_PORTAL,
-                PlayerTeleportEvent.TeleportCause.END_GATEWAY,
-                PlayerTeleportEvent.TeleportCause.UNKNOWN);
-        if (risky.contains(e.getCause())) {
+        // Política fail-closed: durante una partida solo se permiten destinos dentro de la arena
+        // o en un warp configurado. No depender de una lista de causas que puede quedar obsoleta
+        // cuando Paper/Bukkit o un plugin añadan nuevas formas de teletransporte.
+        if (to == null || !s.arena().contains(to)) {
             e.setCancelled(true);
             plugin.messages().send(p, "blocked");
         }
-    }
-
-    private boolean nearWarpTarget(GameSession s, Location to) {
-        for (Arena.Warp w : s.arena().warps()) {
-            Location t = w.to();
-            if (t.getWorld() != null && t.getWorld().equals(to.getWorld()) && t.distanceSquared(to) <= 36) return true;
-        }
-        return false;
     }
 
     /** Mesas, yunques, cofre de ender y similares: no se pueden usar dentro de partida o zonas protegidas. */

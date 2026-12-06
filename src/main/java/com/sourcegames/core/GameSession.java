@@ -66,7 +66,6 @@ public final class GameSession {
             Player p = Bukkit.getPlayer(e.getKey());
             if (p == null) continue;
             snapshots.put(e.getKey(), e.getValue());
-            plugin.pending().save(e.getKey(), e.getValue());
             alive.add(e.getKey());
             players.add(p);
         }
@@ -166,7 +165,9 @@ public final class GameSession {
                             + "; su respaldo queda pendiente: " + restoreError);
                 }
             }
-            // No reutilizar una arena cuyo mundo/mapa no pudo restaurarse.
+            // No reutilizar ninguna arena hasta recuperar el journal: la escritura puede haber
+            // quedado incompleta y no debe mezclarse con nuevas partidas.
+            plugin.blockRecovery("falló la restauración de la sesión " + game.id());
             arena.setBusy(true);
             arena.setResetting(true);
         }
@@ -187,11 +188,30 @@ public final class GameSession {
             }
         }
         changes.clear();
+
+        boolean deferMapRestore = false;
         if (unrestored.isEmpty()) {
-            plugin.journal().clearSession();
+            if (!plugin.journal().clearSession()) {
+                // No reutilizar otras arenas mientras el journal anterior siga en disco.
+                arena.setBusy(true);
+                arena.setResetting(true);
+                deferMapRestore = true;
+            }
         } else {
             plugin.getLogger().warning(unrestored.size() + " bloques de un mundo descargado quedan pendientes de restaurar.");
-            plugin.journal().saveNow(unrestored);
+            arena.setBusy(true);
+            arena.setResetting(true);
+            plugin.journal().saveNow(unrestored, () -> {
+                if (resetMap) {
+                    restoreMapWhenSafe();
+                } else {
+                    arena.setDirty(false);
+                    arena.setResetting(false);
+                    arena.setBusy(false);
+                    plugin.arenas().save();
+                }
+            });
+            deferMapRestore = true;
         }
 
         for (Map.Entry<UUID, PlayerSnapshot> entry : snapshots.entrySet()) {
@@ -205,10 +225,27 @@ public final class GameSession {
         snapshots.clear();
         alive.clear();
         scores.clear();
-        if (resetMap) {
-            plugin.maps().restore(arena, plugin.isShuttingDown(), null);
+        if (!deferMapRestore) {
+            if (resetMap) {
+                plugin.maps().restore(arena, plugin.isShuttingDown(), null);
+            } else {
+                arena.setBusy(false);
+            }
+        }
+    }
+
+    /**
+     * No restaurar millones de bloques sincrónicamente durante onDisable. El flag dirty ya está
+     * persistido y el arranque siguiente hará la restauración después del journal.
+     */
+    private void restoreMapWhenSafe() {
+        if (plugin.isShuttingDown()) {
+            arena.setDirty(true);
+            arena.setResetting(true);
+            arena.setBusy(true);
+            plugin.arenas().save();
         } else {
-            arena.setBusy(false);
+            plugin.maps().restore(arena, false, null);
         }
     }
 
