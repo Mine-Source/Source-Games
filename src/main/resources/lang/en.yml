@@ -556,6 +556,7 @@ game:
     desc: "Free-for-all with knockback sticks."
   boxing:
     desc: "1 vs 1: the one who lands more hits wins."
+    progress: "<gold>Hits: <white><hits><gray>/<white><target>"
   parkour:
     desc: "Obstacle race to the finish line."
   dropper:
