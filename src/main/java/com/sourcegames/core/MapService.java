@@ -57,7 +57,7 @@ public final class MapService {
     private File mapFile(String name) { return new File(dir, name + ".map"); }
     private File sigFile(String name) { return new File(dir, name + ".sig"); }
 
-    /** Región de la arena: minX, minY, minZ, tamaño X, Y, Z (límites incluidos). */
+    /** Región de la arena: minX, minY, minZ y dimensiones; el máximo de BoundingBox es exclusivo. */
     private static int[] region(BoundingBox b) {
         if (b == null) throw new IllegalArgumentException("límites de arena ausentes");
         int minX = floorToInt(b.getMinX());
@@ -125,7 +125,8 @@ public final class MapService {
         }
         int max = plugin.getConfig().getInt("maps.max-blocks", 300000);
         if (volume > max) {
-            return new SaveResult(false, "admin.arena.map-io", 0, max);
+            return new SaveResult(false, "admin.arena.map-too-big",
+                    (int) Math.min(volume, Integer.MAX_VALUE), max);
         }
 
         Map<String, Integer> index = new HashMap<>();
