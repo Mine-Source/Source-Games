@@ -110,7 +110,7 @@ public final class SourceGamesPlugin extends JavaPlugin {
         // Ambos respaldos pueden cubrir la misma región; el orden evita que una recuperación
         // antigua sobrescriba el mapa base recién restaurado.
         journal.startRecovery(() -> {
-            recoveryReady = true;
+            markRecoveryReady();
             for (Arena a : arenas.all()) {
                 var gameConfig = games.config(a.gameId());
                 if (a.dirty() && gameConfig != null && gameConfig.getBoolean("reset-map", false)) {
@@ -281,7 +281,10 @@ public final class SourceGamesPlugin extends JavaPlugin {
         recoveryReady = false;
         getLogger().severe("Recuperación de bloques no segura; se bloquean nuevos eventos: " + reason);
     }
-    public void markRecoveryReady() { recoveryReady = true; }
+    public void markRecoveryReady() {
+        recoveryReady = (pending == null || pending.isHealthy())
+                && (rewards == null || rewards.isHealthy());
+    }
     public PendingStore pending() { return pending; }
     public StatsDatabase stats() { return stats; }
     public RewardService rewards() { return rewards; }
