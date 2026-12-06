@@ -187,11 +187,30 @@ public final class GameSession {
             }
         }
         changes.clear();
+
+        boolean deferMapRestore = false;
         if (unrestored.isEmpty()) {
-            plugin.journal().clearSession();
+            if (!plugin.journal().clearSession()) {
+                // No reutilizar otras arenas mientras el journal anterior siga en disco.
+                arena.setBusy(true);
+                arena.setResetting(true);
+                deferMapRestore = true;
+            }
         } else {
             plugin.getLogger().warning(unrestored.size() + " bloques de un mundo descargado quedan pendientes de restaurar.");
-            plugin.journal().saveNow(unrestored);
+            arena.setBusy(true);
+            arena.setResetting(true);
+            plugin.journal().saveNow(unrestored, () -> {
+                if (resetMap) {
+                    plugin.maps().restore(arena, plugin.isShuttingDown(), null);
+                } else {
+                    arena.setDirty(false);
+                    arena.setResetting(false);
+                    arena.setBusy(false);
+                    plugin.arenas().save();
+                }
+            });
+            deferMapRestore = true;
         }
 
         for (Map.Entry<UUID, PlayerSnapshot> entry : snapshots.entrySet()) {
@@ -205,10 +224,12 @@ public final class GameSession {
         snapshots.clear();
         alive.clear();
         scores.clear();
-        if (resetMap) {
-            plugin.maps().restore(arena, plugin.isShuttingDown(), null);
-        } else {
-            arena.setBusy(false);
+        if (!deferMapRestore) {
+            if (resetMap) {
+                plugin.maps().restore(arena, plugin.isShuttingDown(), null);
+            } else {
+                arena.setBusy(false);
+            }
         }
     }
 
