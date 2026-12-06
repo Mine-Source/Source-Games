@@ -203,7 +203,7 @@ public final class GameSession {
             arena.setResetting(true);
             plugin.journal().saveNow(unrestored, () -> {
                 if (resetMap) {
-                    plugin.maps().restore(arena, plugin.isShuttingDown(), null);
+                    restoreMapWhenSafe();
                 } else {
                     arena.setDirty(false);
                     arena.setResetting(false);
@@ -231,6 +231,21 @@ public final class GameSession {
             } else {
                 arena.setBusy(false);
             }
+        }
+    }
+
+    /**
+     * No restaurar millones de bloques sincrónicamente durante onDisable. El flag dirty ya está
+     * persistido y el arranque siguiente hará la restauración después del journal.
+     */
+    private void restoreMapWhenSafe() {
+        if (plugin.isShuttingDown()) {
+            arena.setDirty(true);
+            arena.setResetting(true);
+            arena.setBusy(true);
+            plugin.arenas().save();
+        } else {
+            plugin.maps().restore(arena, false, null);
         }
     }
 
