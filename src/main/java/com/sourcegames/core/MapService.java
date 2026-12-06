@@ -58,13 +58,32 @@ public final class MapService {
 
     /** Región de la arena: minX, minY, minZ, tamaño X, Y, Z (límites incluidos). */
     private static int[] region(BoundingBox b) {
-        int minX = (int) Math.floor(b.getMinX());
-        int minY = (int) Math.floor(b.getMinY());
-        int minZ = (int) Math.floor(b.getMinZ());
-        int sx = (int) Math.floor(b.getMaxX()) - minX + 1;
-        int sy = (int) Math.floor(b.getMaxY()) - minY + 1;
-        int sz = (int) Math.floor(b.getMaxZ()) - minZ + 1;
-        return new int[]{minX, minY, minZ, sx, sy, sz};
+        if (b == null) throw new IllegalArgumentException("límites de arena ausentes");
+        int minX = floorToInt(b.getMinX());
+        int minY = floorToInt(b.getMinY());
+        int minZ = floorToInt(b.getMinZ());
+        int maxX = floorToInt(b.getMaxX());
+        int maxY = floorToInt(b.getMaxY());
+        int maxZ = floorToInt(b.getMaxZ());
+        long sx = (long) maxX - minX + 1L;
+        long sy = (long) maxY - minY + 1L;
+        long sz = (long) maxZ - minZ + 1L;
+        if (sx < 1 || sy < 1 || sz < 1 || sx > Integer.MAX_VALUE
+                || sy > Integer.MAX_VALUE || sz > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("dimensiones de arena inválidas");
+        }
+        return new int[]{minX, minY, minZ, (int) sx, (int) sy, (int) sz};
+    }
+
+    private static int floorToInt(double value) {
+        if (!Double.isFinite(value) || value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("coordenada de arena fuera de rango");
+        }
+        return (int) Math.floor(value);
+    }
+
+    private static long volume(int sx, int sy, int sz) {
+        return Math.multiplyExact(Math.multiplyExact((long) sx, sy), sz);
     }
 
     private static String signature(Arena a) {
@@ -80,12 +99,18 @@ public final class MapService {
         World w = Bukkit.getWorld(a.world());
         if (w == null) return new SaveResult(false, "admin.arena.map-io", 0, 0);
 
-        int[] v = region(a.bounds());
+        int[] v;
+        long volume;
+        try {
+            v = region(a.bounds());
+            volume = volume(v[3], v[4], v[5]);
+        } catch (IllegalArgumentException | ArithmeticException ex) {
+            return new SaveResult(false, "admin.arena.map-io", 0, 0);
+        }
         if (v[3] < 1 || v[4] < 1 || v[5] < 1
                 || v[1] < w.getMinHeight() || (long) v[1] + v[4] > w.getMaxHeight()) {
             return new SaveResult(false, "admin.arena.map-io", 0, 0);
         }
-        long volume = (long) v[3] * v[4] * v[5];
         int max = plugin.getConfig().getInt("maps.max-blocks", 300000);
         if (volume > max) {
             return new SaveResult(false, "admin.arena.map-too-big", (int) Math.min(volume, Integer.MAX_VALUE), max);
@@ -149,7 +174,7 @@ public final class MapService {
         if (!mapFile(a.name()).exists() || !sigFile(a.name()).exists()) return false;
         try {
             return signature(a).equals(Files.readString(sigFile(a.name()).toPath(), StandardCharsets.UTF_8).trim());
-        } catch (IOException ex) {
+        } catch (IOException | RuntimeException ex) {
             return false;
         }
     }
@@ -217,7 +242,12 @@ public final class MapService {
                     || h.minY() != expected[1] || h.minZ() != expected[2]) {
                 throw new IOException("el encabezado no coincide con la arena actual");
             }
-            long volume = (long) h.sx() * h.sy() * h.sz();
+            long volume;
+            try {
+                volume = volume(h.sx(), h.sy(), h.sz());
+            } catch (ArithmeticException ex) {
+                throw new IOException("volumen del mapa desbordado", ex);
+            }
             int maxBlocks = plugin.getConfig().getInt("maps.max-blocks", 300000);
             World targetWorld = Bukkit.getWorld(world);
             if (h.sx() < 1 || h.sy() < 1 || h.sz() < 1 || volume < 1 || volume > maxBlocks
