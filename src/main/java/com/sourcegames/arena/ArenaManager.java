@@ -42,7 +42,9 @@ public final class ArenaManager {
         for (String key : root.getKeys(false)) {
             ConfigurationSection s = root.getConfigurationSection(key);
             if (!key.matches("[A-Za-z0-9_-]{1,32}")) {
-                plugin.getLogger().warning("Arena con nombre no válido en data/arenas.yml: '" + key + "'. Renómbrala (solo letras, números, _ y -).");
+                plugin.getLogger().severe("Arena con nombre no válido en data/arenas.yml: '" + key
+                        + "'. Se ignora por seguridad; usa solo letras, números, _ y -.");
+                continue;
             }
             if (s != null) arenas.put(key, Arena.load(key, s));
         }
@@ -82,6 +84,10 @@ public final class ArenaManager {
     public List<String> problems(Arena a) {
         List<String> out = new ArrayList<>(a.problems());
         YamlConfiguration game = plugin.games().config(a.gameId());
+        if (game == null) {
+            out.add("game");
+            return out;
+        }
         int min = game.getInt("min-players", 2);
         boolean hasBounds = !out.contains("boundaries");
         boolean worldLoaded = a.world() != null && org.bukkit.Bukkit.getWorld(a.world()) != null;
@@ -149,6 +155,7 @@ public final class ArenaManager {
 
     public List<Arena> availableFor(String gameId) {
         List<Arena> out = new ArrayList<>();
+        if (!plugin.isRecoveryReady()) return out;
         for (Arena a : arenas.values()) {
             if (a.gameId().equals(gameId) && a.isAvailable() && problems(a).isEmpty()) out.add(a);
         }
