@@ -225,11 +225,18 @@ public final class BlockJournal {
 
     private static boolean validRow(Map<?, ?> row) {
         return row != null
-                && row.get("world") instanceof String world && !world.isBlank()
-                && row.get("data") instanceof String data && !data.isBlank()
-                && row.get("x") instanceof Number
-                && row.get("y") instanceof Number
-                && row.get("z") instanceof Number;
+                && row.get("world") instanceof String world && !world.isBlank() && world.length() <= 256
+                && row.get("data") instanceof String data && !data.isBlank() && data.length() <= 512
+                && validCoordinate(row.get("x"))
+                && validCoordinate(row.get("y"))
+                && validCoordinate(row.get("z"));
+    }
+
+    private static boolean validCoordinate(Object value) {
+        if (!(value instanceof Number number)) return false;
+        double coordinate = number.doubleValue();
+        return Double.isFinite(coordinate) && coordinate == Math.rint(coordinate)
+                && coordinate >= Integer.MIN_VALUE && coordinate <= Integer.MAX_VALUE;
     }
 
     /** Escribe la partida actual más lo pendiente de restaurar. Sin nada pendiente, borra el archivo. */
