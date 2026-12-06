@@ -61,7 +61,7 @@ La compilación y las comprobaciones del JAR validan el empaquetado, no sustituy
 - Los comandos de recompensa se ejecutan como jugador si no se indica `as`. Usa `as: console` explícitamente solo cuando sea imprescindible; esos comandos tienen permisos de consola y deben ser de confianza.
 - La entrega de recompensas pendientes es de tipo *al menos una vez*: un cierre abrupto en el instante entre la entrega y el borrado de la cola podría repetir una recompensa no idempotente. No uses comandos de recompensa que no toleren repetición si necesitas garantías de una sola ejecución.
 - Las estadísticas no incluyen protección contra farming con cuentas alternas.
-- Guardar snapshots grandes de mapas y su lectura inicial usan acceso al mundo en el hilo principal; limita el tamaño de las arenas y realiza estas operaciones en horas de baja actividad.
+- Guardar snapshots de mapas, capturar los cambios del journal y comenzar su recuperación usan acceso al mundo en el hilo principal. El límite está fijado en 300.000 bloques; aun así, realiza guardados y pruebas de restauración en horas de baja actividad y vigila MSPT.
 
 ## Criterio de salida de beta
 No abrir los eventos a toda la comunidad hasta completar las pruebas críticas de estado del jugador, desconexión, reinicio, recompensas, mapas y permisos. Mantén copia de `plugins/SourceGames/` y del mundo de arenas antes de probar. Si aparece una excepción, desactiva `events.enabled`, conserva los logs y el journal y comparte el stack trace.
