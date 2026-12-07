@@ -2,6 +2,7 @@ package com.sourcegames.arena;
 
 import com.sourcegames.SourceGamesPlugin;
 import com.sourcegames.core.Backups;
+import com.sourcegames.core.SafetyRules;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -62,7 +63,7 @@ public final class ArenaManager {
         }
         for (String key : root.getKeys(false)) {
             ConfigurationSection s = root.getConfigurationSection(key);
-            if (!com.sourcegames.core.SafetyRules.validArenaName(key) || s == null) {
+            if (!SafetyRules.validArenaName(key) || s == null) {
                 healthy = false;
                 plugin.blockRecovery("data/arenas.yml contiene una arena con nombre o estructura inválidos: '" + key
                         + "'. Se conserva el archivo y se bloquea su sobrescritura.");
@@ -221,7 +222,7 @@ public final class ArenaManager {
     public Collection<Arena> all() { return arenas.values(); }
 
     public boolean create(String name, String gameId) {
-        if (name == null || !name.matches("[A-Za-z0-9_-]{1,32}") || arenas.containsKey(name)) return false;
+        if (!SafetyRules.validArenaName(name) || arenas.containsKey(name)) return false;
         arenas.put(name, new Arena(name, gameId));
         save();
         return true;
