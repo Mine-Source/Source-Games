@@ -76,7 +76,7 @@ public final class EventManager {
                 if (scheduleDue()) {
                     Arena due = pickArena();
                     if (due != null) beginSignup(due);
-                } else if (plugin.getConfig().getBoolean("events.enabled", true) && --nextIn <= 0) {
+                } else if (plugin.getConfig().getBoolean("events.enabled", false) && --nextIn <= 0) {
                     Arena picked = pickArena();
                     if (picked != null) beginSignup(picked);
                     else nextIn = 60;
