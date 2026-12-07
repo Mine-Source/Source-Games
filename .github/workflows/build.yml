@@ -89,7 +89,7 @@ jobs:
           echo "JAR correcto: descriptor, clase principal, SQLite y recursos esenciales."
 
       - name: Subir artefacto de compilación
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@v7
         with:
           name: SourceGames-${{ steps.version.outputs.version }}-${{ github.sha }}
