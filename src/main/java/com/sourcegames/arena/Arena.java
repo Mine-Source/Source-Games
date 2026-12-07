@@ -1,11 +1,9 @@
 package com.sourcegames.arena;
 
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import java.util.EnumSet;
 import java.util.Set;
 import org.bukkit.Location;
-import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.util.BoundingBox;
