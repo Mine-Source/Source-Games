@@ -36,7 +36,7 @@ public final class SafetyRules {
         if (dataFolder == null || configuredPath == null || configuredPath.isBlank()) {
             throw new IllegalArgumentException("La ruta de datos está vacía.");
         }
-        String portable = configuredPath.replace('\\\\', '/');
+        String portable = configuredPath.replace('\\', '/');
         if (portable.matches("^[A-Za-z]:.*") || portable.startsWith("/")) {
             throw new IllegalArgumentException("La ruta de datos debe ser relativa a la carpeta del plugin.");
         }
