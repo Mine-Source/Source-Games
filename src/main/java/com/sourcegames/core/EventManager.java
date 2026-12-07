@@ -101,7 +101,8 @@ public final class EventManager {
 
     /** True una sola vez por minuto cuando la hora actual está en schedule.times. */
     private boolean scheduleDue() {
-        if (!plugin.getConfig().getBoolean("schedule.enabled", false)) return false;
+        if (!SafetyRules.scheduleArmed(plugin.getConfig().getBoolean("events.enabled", false),
+                plugin.getConfig().getBoolean("schedule.enabled", false))) return false;
         LocalTime now = LocalTime.now();
         String key = String.format("%02d:%02d", now.getHour(), now.getMinute());
         if (key.equals(lastScheduled) || !plugin.getConfig().getStringList("schedule.times").contains(key)) return false;
