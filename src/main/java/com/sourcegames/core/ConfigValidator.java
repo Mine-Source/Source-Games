@@ -117,7 +117,7 @@ public final class ConfigValidator {
             return;
         }
         double v = c.getDouble(key);
-        if (!Double.isFinite(v) || v < min || v > max) {
+        if (!SafetyRules.inRange(v, min, max)) {
             e.add(key + " debe ser un número finito entre " + min + " y " + max + " (valor: " + v + ")");
         }
     }
