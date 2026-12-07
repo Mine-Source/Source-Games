@@ -43,6 +43,9 @@ class SafetyRulesTest {
         assertFalse(SafetyRules.inRange(Double.POSITIVE_INFINITY, 0.0, 10.0));
         assertFalse(SafetyRules.inRange(-0.1, 0.0, 10.0));
         assertFalse(SafetyRules.inRange(10.1, 0.0, 10.0));
+        assertEquals(15, SafetyRules.boundedInt(0, 15, 1, 240));
+        assertEquals(30, SafetyRules.boundedInt(30, 15, 1, 240));
+        assertEquals(15, SafetyRules.boundedInt(999, 15, 1, 240));
     }
 
     @Test
