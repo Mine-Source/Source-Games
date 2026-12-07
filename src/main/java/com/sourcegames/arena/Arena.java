@@ -222,20 +222,6 @@ public final class Arena {
         return bounds == null ? 0 : (int) Math.floor(bounds.getMinY());
     }
 
-    /** Bloques de la capa del suelo dentro de los límites. */
-    public List<Block> floorBlocks() {
-        List<Block> out = new ArrayList<>();
-        World w = world == null ? null : Bukkit.getWorld(world);
-        if (w == null || bounds == null) return out;
-        int y = floorY();
-        for (int x = (int) Math.floor(bounds.getMinX()); x < bounds.getMaxX(); x++) {
-            for (int z = (int) Math.floor(bounds.getMinZ()); z < bounds.getMaxZ(); z++) {
-                out.add(w.getBlockAt(x, y, z));
-            }
-        }
-        return out;
-    }
-
     public void save(ConfigurationSection s) {
         s.set("game", gameId);
         s.set("world", world);
