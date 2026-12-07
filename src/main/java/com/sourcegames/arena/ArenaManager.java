@@ -117,6 +117,19 @@ public final class ArenaManager {
         }
     }
 
+    /** Rechaza límites cargados desde YAML que puedan provocar coordenadas inválidas o desbordar los bucles de bloques. */
+    private static boolean validBounds(org.bukkit.util.BoundingBox b, org.bukkit.World world) {
+        if (b == null || world == null) return false;
+        double minX = b.getMinX(), minY = b.getMinY(), minZ = b.getMinZ();
+        double maxX = b.getMaxX(), maxY = b.getMaxY(), maxZ = b.getMaxZ();
+        return Double.isFinite(minX) && Double.isFinite(minY) && Double.isFinite(minZ)
+                && Double.isFinite(maxX) && Double.isFinite(maxY) && Double.isFinite(maxZ)
+                && minX >= Integer.MIN_VALUE && minZ >= Integer.MIN_VALUE
+                && maxX <= Integer.MAX_VALUE && maxZ <= Integer.MAX_VALUE
+                && minY >= world.getMinHeight() && maxY <= world.getMaxHeight()
+                && maxX > minX && maxY > minY && maxZ > minZ;
+    }
+
     /** Lo que impide abrir la arena. Lista vacía = lista para jugar. */
     public List<String> problems(Arena a) {
         List<String> out = new ArrayList<>(a.problems());
@@ -128,6 +141,14 @@ public final class ArenaManager {
         int min = game.getInt("min-players", 2);
         boolean hasBounds = !out.contains("boundaries");
         boolean worldLoaded = a.world() != null && org.bukkit.Bukkit.getWorld(a.world()) != null;
+        if (hasBounds) {
+            org.bukkit.util.BoundingBox bounds = a.bounds();
+            org.bukkit.World boundsWorld = worldLoaded ? org.bukkit.Bukkit.getWorld(a.world()) : null;
+            if (!validBounds(bounds, boundsWorld)) {
+                out.add("outside");
+                hasBounds = false;
+            }
+        }
 
         if (min > a.maxPlayers()) out.add("players");
         if (!game.getBoolean("enabled", true)) out.add("game");
