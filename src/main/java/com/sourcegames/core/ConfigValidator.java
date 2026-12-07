@@ -10,12 +10,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Pattern;
 
 /** Revisa config.yml al arrancar y al recargar. Devuelve los problemas; el plugin usa valores seguros si algo falla. */
 public final class ConfigValidator {
 
-    private static final Pattern TIME = Pattern.compile("([01]\\d|2[0-3]):[0-5]\\d");
     private static final Pattern COMMAND = Pattern.compile("[a-z0-9_]{1,32}");
 
     private final SourceGamesPlugin plugin;
