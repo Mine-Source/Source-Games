@@ -37,11 +37,14 @@ Esta wiki explica cómo instalar el plugin, crear arenas para cada minijuego, co
 | Opcional | Vault (dinero en recompensas), PlaceholderAPI |
 
 **Instalar:**
-1. Descarga el archivo `SourceGames-1.4.3.jar` desde la Release o desde el artefacto de GitHub Actions (si instalas el artefacto, descarga el ZIP del artefacto y extrae el JAR).
-2. Copia únicamente el `.jar` en `plugins/`.
-3. Arranca Paper 1.21.11 con Java 21. Se crea `plugins/SourceGames/` con sus archivos de configuración y datos.
-4. Revisa la consola: si hay errores de configuración, aparecen con `config.yml:` o `Juego '...'`.
-5. Configura el lobby y las arenas desde `/games admin` antes de activar eventos para jugadores.
+1. Para esta candidata de preproducción, descarga el JAR desde el artefacto de GitHub Actions asociado al PR/commit validado; no uses el JAR antiguo de la Release 1.4.2. Descarga el ZIP del artefacto y extrae el JAR.
+2. Copia el archivo `SourceGames-1.4.4.jar` desde la Release o desde el artefacto de GitHub Actions (si instalas el artefacto, descarga el ZIP del artefacto y extrae el JAR).
+3. Copia únicamente el `.jar` en `plugins/`.
+4. Arranca Paper 1.21.11 con Java 21. Se crea `plugins/SourceGames/` con sus archivos de configuración y datos.
+5. Revisa la consola: si hay errores de configuración, aparecen con `config.yml:` o `Juego '...'`.
+6. Configura el lobby y las arenas desde `/games admin` antes de activar eventos para jugadores.
+
+**Modo seguro inicial:** los eventos automáticos y el control de hora/clima vienen desactivados. La migración desde configuraciones anteriores también los desactiva una sola vez y guarda los valores anteriores en `_migration`. Primero configura y verifica las arenas; activa los eventos automáticos explícitamente desde `/games admin` → Eventos.
 
 **Importante:** Vault es opcional. Sin Vault, las recompensas de dinero se omiten; los puntos, objetos y comandos siguen funcionando. PlaceholderAPI también es opcional.
 
@@ -51,7 +54,7 @@ Esta wiki explica cómo instalar el plugin, crear arenas para cada minijuego, co
 
 ## 2. Primer arranque: checklist
 
-Haz estos pasos en orden la primera vez. Cada uno evita un error común.
+Haz estos pasos en orden la primera vez. Cada uno evita un error común. SourceGames arranca en modo seguro: no abrirá eventos automáticos hasta que un administrador los active.
 
 - [ ] **Crea o carga un mundo para minijuegos.** Usa un mundo separado del principal. Debe estar cargado siempre; si se descarga, la arena se marca como incompleta.
 - [ ] **Pon el lobby general.** Ve al lobby, abre `/games admin` → **Lobby general** y confirma. Sin este lobby, los jugadores no tienen a dónde volver si eliges esa opción.
