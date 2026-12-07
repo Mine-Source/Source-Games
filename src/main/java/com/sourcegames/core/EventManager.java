@@ -132,7 +132,8 @@ public final class EventManager {
 
     /** Capacidad real: la de la arena, limitada por events.max-players. */
     private int capacity() {
-        return Math.min(arena.maxPlayers(), plugin.getConfig().getInt("events.max-players", 32));
+        return Math.min(arena.maxPlayers(), SafetyRules.boundedInt(
+                plugin.getConfig().getInt("events.max-players", 32), 32, 2, 32));
     }
 
     /** Límite absoluto de jugadores: el número de spawns reales de la arena (nunca se supera). */
@@ -186,7 +187,7 @@ public final class EventManager {
         arena.setBusy(true);
         phase = Phase.SIGNUP;
         debug("inscripciones abiertas en " + a.name());
-        total = plugin.getConfig().getInt("events.signup-seconds", 45);
+        total = SafetyRules.boundedInt(plugin.getConfig().getInt("events.signup-seconds", 45), 45, 10, 600);
         timer = total;
         signups.clear();
 
@@ -208,7 +209,7 @@ public final class EventManager {
             return;
         }
         phase = Phase.COUNTDOWN;
-        timer = plugin.getConfig().getInt("events.countdown-seconds", 5);
+        timer = SafetyRules.boundedInt(plugin.getConfig().getInt("events.countdown-seconds", 5), 5, 3, 30);
         refreshBar();
     }
 
@@ -460,8 +461,9 @@ public final class EventManager {
     }
 
     private int rollInterval() {
-        int min = plugin.getConfig().getInt("events.interval-min-minutes", 15);
-        int max = Math.max(min, plugin.getConfig().getInt("events.interval-max-minutes", 30));
+        int min = SafetyRules.boundedInt(plugin.getConfig().getInt("events.interval-min-minutes", 15), 15, 1, 240);
+        int configuredMax = SafetyRules.boundedInt(plugin.getConfig().getInt("events.interval-max-minutes", 30), 30, 1, 720);
+        int max = Math.max(min, configuredMax);
         return (min + random.nextInt(max - min + 1)) * 60;
     }
 
