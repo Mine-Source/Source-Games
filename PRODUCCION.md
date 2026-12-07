@@ -13,14 +13,15 @@
 - [x] Cierre de SQLite endurecido para evitar cerrar la conexión mientras una tarea la utiliza.
 - [x] SQLite JDBC actualizado a 3.54.1.0.
 - [x] Workflow CI con permisos de lectura por defecto; solo el job de publicación recibe permiso de escritura.
-- [x] Suite JUnit de reglas críticas: rutas de datos, nombres de arena, horarios, rangos numéricos y bloqueo de horarios programados.
+- [x] Suite JUnit implementada para reglas críticas: rutas de datos, nombres de arena, horarios, rangos numéricos y bloqueo de horarios programados.
+- [ ] Ejecución CI aprobada de la suite y empaquetado 1.4.4: los intentos actuales terminan antes de asignar runner; no se consideran resultados de pruebas.
 - [x] Rutas SQLite confinadas a la carpeta del plugin.
 - [x] `arenas.yml` corrupto, vacío o sobredimensionado se conserva y bloquea la recuperación; no se sobrescribe con una lista vacía.
 - [x] Eventos automáticos y control de hora/clima desactivados por defecto.
 - [x] La migración desde config-version 2 desarma una sola vez eventos automáticos y control horario/climático, preservando sus valores previos en `_migration`.
 - [x] Los horarios fijos obedecen el interruptor maestro `events.enabled`.
 
-La compilación, los tests unitarios y las comprobaciones del JAR validan reglas puras y empaquetado, pero no sustituyen pruebas dentro de un servidor Paper real. Esta versión es una candidata de preproducción: debe pasar primero por una beta controlada, con copia de seguridad completa del servidor y del mundo de arenas. No se debe anunciar como release estable hasta completar las pruebas de aceptación.
+La compilación, los tests unitarios y las comprobaciones del JAR deberán validar reglas puras y empaquetado cuando CI pueda ejecutar el job; tampoco sustituyen pruebas dentro de un servidor Paper real. Esta versión es una candidata de preproducción: debe pasar primero por una beta controlada, con copia de seguridad completa del servidor y del mundo de arenas. No se debe anunciar como release estable hasta completar las pruebas de aceptación.
 
 ## Instalación
 1. Usa Paper 1.21.11 y Java 21.
