@@ -1,6 +1,7 @@
 package com.sourcegames.stats;
 
 import com.sourcegames.SourceGamesPlugin;
+import com.sourcegames.core.SafetyRules;
 
 import java.io.File;
 import java.nio.file.Path;
