@@ -3,6 +3,7 @@ package com.sourcegames.core;
 import com.sourcegames.SourceGamesPlugin;
 import com.sourcegames.games.GameRegistry;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
@@ -67,7 +68,14 @@ public final class ConfigMigrator {
 
         File schemaFile = new File(plugin.getDataFolder(), "data/schema/" + path.replace('/', '_'));
         YamlConfiguration previous = schemaFile.exists() ? YamlConfiguration.loadConfiguration(schemaFile) : null;
-        YamlConfiguration user = YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration user = new YamlConfiguration();
+        try {
+            user.load(file);
+        } catch (IOException | InvalidConfigurationException | RuntimeException ex) {
+            plugin.getLogger().severe("No se migra " + path + ": YAML corrupto o ilegible. Se conserva sin modificar: "
+                    + ex.getMessage());
+            return List.of("ERROR: YAML corrupto; archivo conservado sin cambios");
+        }
 
         // Poka-Yoke: al actualizar desde esquemas anteriores, desarmar los eventos automáticos
         // y el control horario/climático. Se conserva el valor previo para que el administrador
