@@ -10,13 +10,13 @@
 #    backups/        copias automáticas de config.yml y arenas
 # ============================================================
 
-config-version: 2
+config-version: 3
 
 # Idioma de los textos: es o en. También se cambia desde Administración.
 language: es
 
 events:
-  enabled: true
+  enabled: false
   # Intervalo entre eventos automáticos (minutos, al azar entre mínimo y máximo).
   interval-min-minutes: 15
   interval-max-minutes: 30
@@ -55,7 +55,7 @@ lobby:
 
 # Hora y clima de los mundos de juego.
 world-control:
-  enabled: true
+  enabled: false
   # 0 amanecer, 6000 mediodía, 12000 atardecer, 18000 medianoche.
   time: 6000
   lock-time: true
