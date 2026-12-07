@@ -55,6 +55,10 @@ class SafetyRulesTest {
         assertThrows(IllegalArgumentException.class,
                 () -> SafetyRules.resolveDataFile(base, "/tmp/outside.db"));
         assertThrows(IllegalArgumentException.class,
+                () -> SafetyRules.resolveDataFile(base, "..\\\\..\\\\outside.db"));
+        assertThrows(IllegalArgumentException.class,
+                () -> SafetyRules.resolveDataFile(base, "C:\\\\outside.db"));
+        assertThrows(IllegalArgumentException.class,
                 () -> SafetyRules.resolveDataFile(base, ""));
     }
 }
