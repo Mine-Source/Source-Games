@@ -172,7 +172,7 @@ public final class ArenaManager {
             if (point.getWorld() == null || a.world() == null || !a.world().equals(point.getWorld().getName())
                     || (hasBounds && !a.contains(point))) outside = true;
         }
-        if (outside) out.add("outside");
+        if (outside && !out.contains("outside")) out.add("outside");
 
         for (Arena.Warp w : a.warps()) {
             if (w.from().getWorld() == null || w.to().getWorld() == null
