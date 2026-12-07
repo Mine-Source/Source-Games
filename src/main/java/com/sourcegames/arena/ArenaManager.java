@@ -2,8 +2,10 @@ package com.sourcegames.arena;
 
 import com.sourcegames.SourceGamesPlugin;
 import com.sourcegames.core.Backups;
+import com.sourcegames.core.SafetyRules;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
@@ -25,6 +27,8 @@ public final class ArenaManager {
     private final SourceGamesPlugin plugin;
     private final File file;
     private final Map<String, Arena> arenas = new LinkedHashMap<>();
+    private boolean healthy = true;
+    private static final long MAX_ARENAS_FILE_BYTES = 8L * 1024L * 1024L;
     private final Map<UUID, Location> pos1 = new HashMap<>();
     private final Map<UUID, Location> pos2 = new HashMap<>();
 
@@ -36,21 +40,49 @@ public final class ArenaManager {
 
     public void load() {
         arenas.clear();
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        healthy = true;
+        if (!file.exists()) return;
+        if (!file.isFile() || file.length() <= 0 || file.length() > MAX_ARENAS_FILE_BYTES) {
+            healthy = false;
+            plugin.blockRecovery("data/arenas.yml está vacío, no es un archivo o supera 8 MiB; se conserva sin modificar");
+            return;
+        }
+        YamlConfiguration yaml = new YamlConfiguration();
+        try {
+            yaml.load(file);
+        } catch (IOException | InvalidConfigurationException | RuntimeException ex) {
+            healthy = false;
+            plugin.blockRecovery("data/arenas.yml está corrupto; se conserva para recuperación manual: " + ex.getMessage());
+            return;
+        }
         ConfigurationSection root = yaml.getConfigurationSection("arenas");
-        if (root == null) return;
+        if (root == null) {
+            healthy = false;
+            plugin.blockRecovery("data/arenas.yml no contiene la sección arenas; se conserva sin modificar");
+            return;
+        }
         for (String key : root.getKeys(false)) {
             ConfigurationSection s = root.getConfigurationSection(key);
-            if (!key.matches("[A-Za-z0-9_-]{1,32}")) {
-                plugin.getLogger().severe("Arena con nombre no válido en data/arenas.yml: '" + key
-                        + "'. Se ignora por seguridad; usa solo letras, números, _ y -.");
+            if (!SafetyRules.validArenaName(key) || s == null) {
+                healthy = false;
+                plugin.blockRecovery("data/arenas.yml contiene una arena con nombre o estructura inválidos: '" + key
+                        + "'. Se conserva el archivo y se bloquea su sobrescritura.");
                 continue;
             }
-            if (s != null) arenas.put(key, Arena.load(key, s));
+            try {
+                arenas.put(key, Arena.load(key, s));
+            } catch (RuntimeException ex) {
+                healthy = false;
+                plugin.blockRecovery("No se pudo leer la arena '" + key + "' en data/arenas.yml: " + ex.getMessage());
+            }
         }
     }
 
     public void save() {
+        if (!healthy) {
+            plugin.getLogger().severe("No se guardan arenas: data/arenas.yml no superó la validación de lectura.");
+            return;
+        }
         YamlConfiguration yaml = new YamlConfiguration();
         ConfigurationSection root = yaml.createSection("arenas");
         for (Arena a : arenas.values()) {
@@ -65,7 +97,12 @@ public final class ArenaManager {
             // Escritura segura: temporal -> verificar que se lee -> reemplazar el original
             File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
             yaml.save(tmp);
-            YamlConfiguration check = YamlConfiguration.loadConfiguration(tmp);
+            if (tmp.length() <= 0 || tmp.length() > MAX_ARENAS_FILE_BYTES) {
+                tmp.delete();
+                throw new IOException("arenas.yml supera el límite de 8 MiB");
+            }
+            YamlConfiguration check = new YamlConfiguration();
+            check.load(tmp);
             if (!arenas.isEmpty() && check.getConfigurationSection("arenas") == null) {
                 throw new IOException("el archivo temporal no es válido");
             }
@@ -75,9 +112,22 @@ public final class ArenaManager {
             } catch (AtomicMoveNotSupportedException ex) {
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
-        } catch (IOException ex) {
+        } catch (IOException | InvalidConfigurationException | RuntimeException ex) {
             plugin.getLogger().severe("NO se guardaron las arenas (el archivo anterior se conserva): " + ex.getMessage());
         }
+    }
+
+    /** Rechaza límites cargados desde YAML que puedan provocar coordenadas inválidas o desbordar los bucles de bloques. */
+    private static boolean validBounds(org.bukkit.util.BoundingBox b, org.bukkit.World world) {
+        if (b == null || world == null) return false;
+        double minX = b.getMinX(), minY = b.getMinY(), minZ = b.getMinZ();
+        double maxX = b.getMaxX(), maxY = b.getMaxY(), maxZ = b.getMaxZ();
+        return Double.isFinite(minX) && Double.isFinite(minY) && Double.isFinite(minZ)
+                && Double.isFinite(maxX) && Double.isFinite(maxY) && Double.isFinite(maxZ)
+                && minX >= Integer.MIN_VALUE && minZ >= Integer.MIN_VALUE
+                && maxX <= Integer.MAX_VALUE && maxZ <= Integer.MAX_VALUE
+                && minY >= world.getMinHeight() && maxY <= world.getMaxHeight()
+                && maxX > minX && maxY > minY && maxZ > minZ;
     }
 
     /** Lo que impide abrir la arena. Lista vacía = lista para jugar. */
@@ -91,6 +141,14 @@ public final class ArenaManager {
         int min = game.getInt("min-players", 2);
         boolean hasBounds = !out.contains("boundaries");
         boolean worldLoaded = a.world() != null && org.bukkit.Bukkit.getWorld(a.world()) != null;
+        if (hasBounds) {
+            org.bukkit.util.BoundingBox bounds = a.bounds();
+            org.bukkit.World boundsWorld = worldLoaded ? org.bukkit.Bukkit.getWorld(a.world()) : null;
+            if (!validBounds(bounds, boundsWorld)) {
+                out.add("outside");
+                hasBounds = false;
+            }
+        }
 
         if (min > a.maxPlayers()) out.add("players");
         if (!game.getBoolean("enabled", true)) out.add("game");
@@ -114,7 +172,7 @@ public final class ArenaManager {
             if (point.getWorld() == null || a.world() == null || !a.world().equals(point.getWorld().getName())
                     || (hasBounds && !a.contains(point))) outside = true;
         }
-        if (outside) out.add("outside");
+        if (outside && !out.contains("outside")) out.add("outside");
 
         for (Arena.Warp w : a.warps()) {
             if (w.from().getWorld() == null || w.to().getWorld() == null
@@ -158,11 +216,15 @@ public final class ArenaManager {
                 org.bukkit.Material want = "spleef".equals(a.gameId())
                         ? org.bukkit.Material.matchMaterial(game.getString("block-material", "")) : null;
                 boolean floor = false;
-                for (org.bukkit.block.Block b : a.floorBlocks()) {
-                    org.bukkit.Material m = b.getType();
-                    if (m.isSolid() && (want == null || m == want)) {
-                        floor = true;
-                        break;
+                org.bukkit.World floorWorld = org.bukkit.Bukkit.getWorld(a.world());
+                int y = a.floorY();
+                for (int x = (int) Math.floor(a.bounds().getMinX()); x < a.bounds().getMaxX() && !floor; x++) {
+                    for (int z = (int) Math.floor(a.bounds().getMinZ()); z < a.bounds().getMaxZ(); z++) {
+                        org.bukkit.Material material = floorWorld.getBlockAt(x, y, z).getType();
+                        if (material.isSolid() && (want == null || material == want)) {
+                            floor = true;
+                            break;
+                        }
                     }
                 }
                 if (!floor) out.add("floor");
@@ -175,11 +237,13 @@ public final class ArenaManager {
         return out;
     }
 
+    public boolean isHealthy() { return healthy; }
+
     public Arena get(String name) { return arenas.get(name); }
     public Collection<Arena> all() { return arenas.values(); }
 
     public boolean create(String name, String gameId) {
-        if (name == null || !name.matches("[A-Za-z0-9_-]{1,32}") || arenas.containsKey(name)) return false;
+        if (!SafetyRules.validArenaName(name) || arenas.containsKey(name)) return false;
         arenas.put(name, new Arena(name, gameId));
         save();
         return true;

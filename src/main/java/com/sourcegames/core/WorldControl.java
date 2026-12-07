@@ -17,6 +17,7 @@ public final class WorldControl {
 
     private final SourceGamesPlugin plugin;
     private BukkitTask task;
+    private boolean invalidConfigWarned;
 
     public WorldControl(SourceGamesPlugin plugin) {
         this.plugin = plugin;
@@ -40,7 +41,17 @@ public final class WorldControl {
         long time = c.getLong("time", 6000L);
         boolean lockTime = c.getBoolean("lock-time", true);
         boolean lockWeather = c.getBoolean("lock-weather", true);
-        String weather = c.getString("weather", "clear").toLowerCase(Locale.ROOT);
+        String configuredWeather = c.getString("weather", "clear");
+        String weather = configuredWeather == null ? "" : configuredWeather.toLowerCase(Locale.ROOT);
+        if (!SafetyRules.inRange(time, 0, 23999)
+                || !List.of("clear", "rain", "thunder").contains(weather)) {
+            if (!invalidConfigWarned) {
+                plugin.getLogger().severe("world-control: hora o clima inválido; no se modificará ningún mundo.");
+                invalidConfigWarned = true;
+            }
+            return;
+        }
+        invalidConfigWarned = false;
 
         for (World w : targets(c)) {
             if (lockTime) w.setTime(time);

@@ -1,11 +1,9 @@
 package com.sourcegames.arena;
 
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import java.util.EnumSet;
 import java.util.Set;
 import org.bukkit.Location;
-import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.util.BoundingBox;
@@ -220,20 +218,6 @@ public final class Arena {
 
     public int floorY() {
         return bounds == null ? 0 : (int) Math.floor(bounds.getMinY());
-    }
-
-    /** Bloques de la capa del suelo dentro de los límites. */
-    public List<Block> floorBlocks() {
-        List<Block> out = new ArrayList<>();
-        World w = world == null ? null : Bukkit.getWorld(world);
-        if (w == null || bounds == null) return out;
-        int y = floorY();
-        for (int x = (int) Math.floor(bounds.getMinX()); x < bounds.getMaxX(); x++) {
-            for (int z = (int) Math.floor(bounds.getMinZ()); z < bounds.getMaxZ(); z++) {
-                out.add(w.getBlockAt(x, y, z));
-            }
-        }
-        return out;
     }
 
     public void save(ConfigurationSection s) {

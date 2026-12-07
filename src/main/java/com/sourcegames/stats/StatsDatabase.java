@@ -1,8 +1,10 @@
 package com.sourcegames.stats;
 
 import com.sourcegames.SourceGamesPlugin;
+import com.sourcegames.core.SafetyRules;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -52,10 +54,19 @@ public final class StatsDatabase {
             t.setDaemon(true);
             return t;
         });
+        Path databasePath;
+        try {
+            databasePath = SafetyRules.resolveDataFile(plugin.getDataFolder().toPath(),
+                    plugin.getConfig().getString("stats.database-file", "data/stats.db"));
+        } catch (IllegalArgumentException ex) {
+            plugin.getLogger().severe("Ruta SQLite rechazada por seguridad: " + ex.getMessage());
+            return;
+        }
         try {
             Class.forName("org.sqlite.JDBC");
-            File file = new File(plugin.getDataFolder(), plugin.getConfig().getString("stats.database-file", "data/stats.db"));
-            file.getParentFile().mkdirs();
+            File file = databasePath.toFile();
+            File parent = file.getParentFile();
+            if (parent != null) parent.mkdirs();
             synchronized (dbLock) {
                 connection = DriverManager.getConnection("jdbc:sqlite:" + file.getAbsolutePath());
                 try (Statement st = connection.createStatement()) {

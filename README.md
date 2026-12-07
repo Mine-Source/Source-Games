@@ -37,11 +37,13 @@ Esta wiki explica cómo instalar el plugin, crear arenas para cada minijuego, co
 | Opcional | Vault (dinero en recompensas), PlaceholderAPI |
 
 **Instalar:**
-1. Descarga el archivo `SourceGames-1.4.3.jar` desde la Release o desde el artefacto de GitHub Actions (si instalas el artefacto, descarga el ZIP del artefacto y extrae el JAR).
+1. Descarga el ZIP del artefacto de GitHub Actions asociado al commit validado de la candidata 1.4.4 y extrae `SourceGames-1.4.4.jar`. No uses el JAR antiguo de la Release 1.4.2.
 2. Copia únicamente el `.jar` en `plugins/`.
 3. Arranca Paper 1.21.11 con Java 21. Se crea `plugins/SourceGames/` con sus archivos de configuración y datos.
 4. Revisa la consola: si hay errores de configuración, aparecen con `config.yml:` o `Juego '...'`.
 5. Configura el lobby y las arenas desde `/games admin` antes de activar eventos para jugadores.
+
+**Modo seguro inicial:** los eventos automáticos y el control de hora/clima vienen desactivados. La migración desde configuraciones anteriores también los desactiva una sola vez y guarda los valores anteriores en `_migration`. Primero configura y verifica las arenas; activa los eventos automáticos explícitamente desde `/games admin` → Eventos.
 
 **Importante:** Vault es opcional. Sin Vault, las recompensas de dinero se omiten; los puntos, objetos y comandos siguen funcionando. PlaceholderAPI también es opcional.
 
@@ -51,7 +53,7 @@ Esta wiki explica cómo instalar el plugin, crear arenas para cada minijuego, co
 
 ## 2. Primer arranque: checklist
 
-Haz estos pasos en orden la primera vez. Cada uno evita un error común.
+Haz estos pasos en orden la primera vez. Cada uno evita un error común. SourceGames arranca en modo seguro: no abrirá eventos automáticos hasta que un administrador los active.
 
 - [ ] **Crea o carga un mundo para minijuegos.** Usa un mundo separado del principal. Debe estar cargado siempre; si se descarga, la arena se marca como incompleta.
 - [ ] **Pon el lobby general.** Ve al lobby, abre `/games admin` → **Lobby general** y confirma. Sin este lobby, los jugadores no tienen a dónde volver si eliges esa opción.
@@ -629,7 +631,9 @@ plugins/SourceGames/
 4. Revisa `logs/config-changes.log` para ver qué cambió.
 5. Abre **Verificar arena** en cada arena una vez.
 
-**Lo que no se toca:** tus valores, tus claves propias y tus arenas.
+**Actualización desde 1.4.3:** al subir a 1.4.4, el migrador desactiva una sola vez los eventos automáticos y el control de hora/clima, conservando los valores anteriores en `_migration`. Vuelve a guardar los snapshots de mapas regenerables después de actualizar.
+
+**Lo que no se toca:** tus valores, tus claves propias y tus arenas, salvo los dos interruptores de seguridad descritos arriba.
 
 **Limitaciones:** al guardar, los comentarios de los archivos YAML se pierden. Las copias de `backups/` los conservan.
 
@@ -646,6 +650,7 @@ El plugin no deja abrir una arena que no puede funcionar. Cada motivo aparece en
 | `spawns-few` | Hay menos spawns que el mínimo de jugadores | Añade spawns |
 | `exit` | Falta la meta (Parkour y Dropper) | `setexit` |
 | `outside` | Un spawn o la meta están fuera de los límites | Ajusta los límites o mueve el punto |
+| `overlap` | La región se superpone con otra arena | Separa los límites; cada arena necesita un volumen independiente |
 | `players` | El mínimo de jugadores es mayor que la capacidad de la arena | Sube `max-players` de la arena o baja el mínimo |
 | `game` | El minijuego está desactivado | **Minijuegos** → activar |
 | `config` | El minijuego tiene errores de configuración | Revisa `games/<juego>.yml` y la consola |
@@ -663,6 +668,9 @@ El plugin no deja abrir una arena que no puede funcionar. Cada motivo aparece en
 - **Configuración:** `config.yml` y cada juego se revisan al arrancar y al recargar.
 - **Recompensas:** materiales, cantidades y comandos se revisan; un error bloquea el juego.
 - **Guardado seguro:** `arenas.yml` se escribe en un archivo temporal, se verifica y solo entonces reemplaza al original. Si algo falla, el archivo anterior se conserva.
+- **Registro de arenas corrupto:** si `data/arenas.yml` está corrupto, vacío o sobredimensionado, el plugin lo conserva, bloquea eventos y no lo reemplaza por una lista vacía. Repara desde una copia de seguridad y reinicia.
+- **Ruta SQLite:** `stats.database-file` solo admite rutas relativas dentro de `plugins/SourceGames/`; rutas absolutas o con `..` se rechazan.
+- **Modo seguro:** los eventos automáticos y el control de hora/clima están desactivados al instalar o migrar desde una configuración antigua. El administrador debe armarlos explícitamente después de verificar las arenas.
 - **Migración:** `/games admin migrate` muestra la vista previa; `apply` la aplica.
 
 ---

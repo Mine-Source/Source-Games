@@ -15,7 +15,6 @@ import java.util.regex.Pattern;
 /** Revisa config.yml al arrancar y al recargar. Devuelve los problemas; el plugin usa valores seguros si algo falla. */
 public final class ConfigValidator {
 
-    private static final Pattern TIME = Pattern.compile("([01]\\d|2[0-3]):[0-5]\\d");
     private static final Pattern COMMAND = Pattern.compile("[a-z0-9_]{1,32}");
 
     private final SourceGamesPlugin plugin;
@@ -43,11 +42,11 @@ public final class ConfigValidator {
             e.add("schedule.enabled está activo pero schedule.times está vacío");
         }
         for (String t : c.getStringList("schedule.times")) {
-            if (!TIME.matcher(t.trim()).matches()) e.add("schedule.times: hora no válida: " + t);
+            if (!SafetyRules.validTime(t)) e.add("schedule.times: hora no válida: " + t);
         }
 
         range(e, c, "lobby.radius", 1, 200);
-        range(e, c, "world-control.time", 0, 24000);
+        range(e, c, "world-control.time", 0, 23999);
         enumCheck(e, c, "world-control.weather", List.of("clear", "rain", "thunder"));
         range(e, c, "holograms.height", 0, 10);
         enumCheck(e, c, "holograms.mode", List.of("event", "always"));
@@ -79,7 +78,11 @@ public final class ConfigValidator {
         range(e, c, "maps.max-blocks", 1000, 300000);
         range(e, c, "maps.restore-per-tick", 100, 10000);
         range(e, c, "rewards.multiplier", 0, 100);
-        if (c.getString("stats.database-file", "").isBlank()) e.add("stats.database-file no puede estar vacío");
+        try {
+            SafetyRules.resolveDataFile(plugin.getDataFolder().toPath(), c.getString("stats.database-file", ""));
+        } catch (IllegalArgumentException ex) {
+            e.add("stats.database-file no es segura: " + ex.getMessage());
+        }
         range(e, c, "backups.keep", 1, 100);
 
         enumCheck(e, c, "match.return-to", List.of("original", "lobby", "spawn"));
@@ -114,7 +117,7 @@ public final class ConfigValidator {
             return;
         }
         double v = c.getDouble(key);
-        if (!Double.isFinite(v) || v < min || v > max) {
+        if (!SafetyRules.inRange(v, min, max)) {
             e.add(key + " debe ser un número finito entre " + min + " y " + max + " (valor: " + v + ")");
         }
     }
