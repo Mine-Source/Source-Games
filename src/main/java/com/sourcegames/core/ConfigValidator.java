@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /** Revisa config.yml al arrancar y al recargar. Devuelve los problemas; el plugin usa valores seguros si algo falla. */
 public final class ConfigValidator {
