@@ -283,7 +283,8 @@ public final class SourceGamesPlugin extends JavaPlugin {
     }
     public void markRecoveryReady() {
         recoveryReady = (pending == null || pending.isHealthy())
-                && (rewards == null || rewards.isHealthy());
+                && (rewards == null || rewards.isHealthy())
+                && (arenas == null || arenas.isHealthy());
     }
     public PendingStore pending() { return pending; }
     public StatsDatabase stats() { return stats; }
