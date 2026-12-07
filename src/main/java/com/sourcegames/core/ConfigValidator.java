@@ -46,7 +46,7 @@ public final class ConfigValidator {
         }
 
         range(e, c, "lobby.radius", 1, 200);
-        range(e, c, "world-control.time", 0, 24000);
+        range(e, c, "world-control.time", 0, 23999);
         enumCheck(e, c, "world-control.weather", List.of("clear", "rain", "thunder"));
         range(e, c, "holograms.height", 0, 10);
         enumCheck(e, c, "holograms.mode", List.of("event", "always"));
