@@ -14,14 +14,16 @@
 - [x] SQLite JDBC actualizado a 3.54.1.0.
 - [x] Workflow CI con permisos de lectura por defecto; solo el job de publicación recibe permiso de escritura.
 - [x] Suite JUnit implementada para reglas críticas: rutas de datos, nombres de arena, horarios, rangos numéricos y bloqueo de horarios programados.
-- [ ] Ejecución CI aprobada de la suite y empaquetado 1.4.4: los intentos actuales terminan antes de asignar runner; no se consideran resultados de pruebas.
+- [x] GitHub Actions run #128 aprobado sobre la candidata integrada: Java 21, `mvn clean verify`, 5 tests JUnit (0 fallos), validación del JAR y artefacto publicado.
 - [x] Rutas SQLite confinadas a la carpeta del plugin.
 - [x] `arenas.yml` corrupto, vacío o sobredimensionado se conserva y bloquea la recuperación; no se sobrescribe con una lista vacía.
 - [x] Eventos automáticos y control de hora/clima desactivados por defecto.
 - [x] La migración desde config-version 2 desarma una sola vez eventos automáticos y control horario/climático, preservando sus valores previos en `_migration`.
-- [x] Los horarios fijos obedecen el interruptor maestro `events.enabled`.
+- [x] Los horarios fijos obedecen el interruptor maestro `events.enabled`; si falta la clave, los eventos automáticos permanecen desarmados.
+- [x] Los límites de arena cargados desde YAML se validan antes de recorrer bloques: coordenadas finitas, rangos X/Z seguros y altura válida del mundo.
+- [x] Block Party recorre el suelo sin construir una lista completa y elige el bloque objetivo con reservoir sampling.
 
-La compilación, los tests unitarios y las comprobaciones del JAR deberán validar reglas puras y empaquetado cuando CI pueda ejecutar el job; tampoco sustituyen pruebas dentro de un servidor Paper real. Esta versión es una candidata de preproducción: debe pasar primero por una beta controlada, con copia de seguridad completa del servidor y del mundo de arenas. No se debe anunciar como release estable hasta completar las pruebas de aceptación.
+La compilación, los cinco tests unitarios y las comprobaciones del JAR pasaron en GitHub Actions sobre Java 21. Estas comprobaciones validan reglas puras y empaquetado, pero no sustituyen pruebas dentro de un servidor Paper real. Esta versión es una candidata de preproducción: debe pasar primero por una beta controlada, con copia de seguridad completa del servidor y del mundo de arenas. No se debe anunciar como release estable hasta completar las pruebas de aceptación.
 
 ## Instalación
 1. Usa Paper 1.21.11 y Java 21.
