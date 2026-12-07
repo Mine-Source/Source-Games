@@ -23,6 +23,10 @@ public final class SafetyRules {
         return Double.isFinite(value) && value >= min && value <= max;
     }
 
+    public static int boundedInt(int value, int fallback, int min, int max) {
+        return value < min || value > max ? fallback : value;
+    }
+
     /** Scheduled events must never bypass the master automatic-events switch. */
     public static boolean scheduleArmed(boolean eventsEnabled, boolean scheduleEnabled) {
         return eventsEnabled && scheduleEnabled;
