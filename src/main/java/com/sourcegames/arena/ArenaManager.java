@@ -4,6 +4,7 @@ import com.sourcegames.SourceGamesPlugin;
 import com.sourcegames.core.Backups;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
@@ -25,6 +26,8 @@ public final class ArenaManager {
     private final SourceGamesPlugin plugin;
     private final File file;
     private final Map<String, Arena> arenas = new LinkedHashMap<>();
+    private boolean healthy = true;
+    private static final long MAX_ARENAS_FILE_BYTES = 8L * 1024L * 1024L;
     private final Map<UUID, Location> pos1 = new HashMap<>();
     private final Map<UUID, Location> pos2 = new HashMap<>();
 
@@ -36,9 +39,27 @@ public final class ArenaManager {
 
     public void load() {
         arenas.clear();
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        healthy = true;
+        if (!file.exists()) return;
+        if (!file.isFile() || file.length() <= 0 || file.length() > MAX_ARENAS_FILE_BYTES) {
+            healthy = false;
+            plugin.blockRecovery("data/arenas.yml está vacío, no es un archivo o supera 8 MiB; se conserva sin modificar");
+            return;
+        }
+        YamlConfiguration yaml = new YamlConfiguration();
+        try {
+            yaml.load(file);
+        } catch (IOException | InvalidConfigurationException | RuntimeException ex) {
+            healthy = false;
+            plugin.blockRecovery("data/arenas.yml está corrupto; se conserva para recuperación manual: " + ex.getMessage());
+            return;
+        }
         ConfigurationSection root = yaml.getConfigurationSection("arenas");
-        if (root == null) return;
+        if (root == null) {
+            healthy = false;
+            plugin.blockRecovery("data/arenas.yml no contiene la sección arenas; se conserva sin modificar");
+            return;
+        }
         for (String key : root.getKeys(false)) {
             ConfigurationSection s = root.getConfigurationSection(key);
             if (!key.matches("[A-Za-z0-9_-]{1,32}")) {
@@ -51,6 +72,10 @@ public final class ArenaManager {
     }
 
     public void save() {
+        if (!healthy) {
+            plugin.getLogger().severe("No se guardan arenas: data/arenas.yml no superó la validación de lectura.");
+            return;
+        }
         YamlConfiguration yaml = new YamlConfiguration();
         ConfigurationSection root = yaml.createSection("arenas");
         for (Arena a : arenas.values()) {
@@ -65,7 +90,8 @@ public final class ArenaManager {
             // Escritura segura: temporal -> verificar que se lee -> reemplazar el original
             File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
             yaml.save(tmp);
-            YamlConfiguration check = YamlConfiguration.loadConfiguration(tmp);
+            YamlConfiguration check = new YamlConfiguration();
+            check.load(tmp);
             if (!arenas.isEmpty() && check.getConfigurationSection("arenas") == null) {
                 throw new IOException("el archivo temporal no es válido");
             }
@@ -75,7 +101,7 @@ public final class ArenaManager {
             } catch (AtomicMoveNotSupportedException ex) {
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
-        } catch (IOException ex) {
+        } catch (IOException | InvalidConfigurationException | RuntimeException ex) {
             plugin.getLogger().severe("NO se guardaron las arenas (el archivo anterior se conserva): " + ex.getMessage());
         }
     }
@@ -174,6 +200,8 @@ public final class ArenaManager {
         }
         return out;
     }
+
+    public boolean isHealthy() { return healthy; }
 
     public Arena get(String name) { return arenas.get(name); }
     public Collection<Arena> all() { return arenas.values(); }
