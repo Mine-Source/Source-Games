@@ -54,7 +54,7 @@ jobs:
           fi
 
       - name: Compilar y empaquetar
-        run: mvn -B clean package
+        run: mvn -B clean verify
 
       - name: Validar contenido del JAR
         shell: bash
