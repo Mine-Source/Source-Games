@@ -43,7 +43,7 @@ public final class ConfigValidator {
             e.add("schedule.enabled está activo pero schedule.times está vacío");
         }
         for (String t : c.getStringList("schedule.times")) {
-            if (!TIME.matcher(t.trim()).matches()) e.add("schedule.times: hora no válida: " + t);
+            if (!SafetyRules.validTime(t)) e.add("schedule.times: hora no válida: " + t);
         }
 
         range(e, c, "lobby.radius", 1, 200);
@@ -79,7 +79,11 @@ public final class ConfigValidator {
         range(e, c, "maps.max-blocks", 1000, 300000);
         range(e, c, "maps.restore-per-tick", 100, 10000);
         range(e, c, "rewards.multiplier", 0, 100);
-        if (c.getString("stats.database-file", "").isBlank()) e.add("stats.database-file no puede estar vacío");
+        try {
+            SafetyRules.resolveDataFile(plugin.getDataFolder().toPath(), c.getString("stats.database-file", ""));
+        } catch (IllegalArgumentException ex) {
+            e.add("stats.database-file no es segura: " + ex.getMessage());
+        }
         range(e, c, "backups.keep", 1, 100);
 
         enumCheck(e, c, "match.return-to", List.of("original", "lobby", "spawn"));
