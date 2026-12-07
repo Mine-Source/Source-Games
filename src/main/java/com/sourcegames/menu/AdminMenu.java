@@ -141,7 +141,7 @@ public final class AdminMenu {
 
     public void openEvents(Player p) {
         EventManager ev = plugin.events();
-        boolean auto = plugin.getConfig().getBoolean("events.enabled", true);
+        boolean auto = plugin.getConfig().getBoolean("events.enabled", false);
         MenuHolder h = menus.newAdminMenu(raw("gui.events.title"), 3);
 
         menus.button(h, 4, menus.keyed(Material.BOOK, "gui.events.status",
