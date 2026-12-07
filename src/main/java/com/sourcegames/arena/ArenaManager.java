@@ -62,12 +62,18 @@ public final class ArenaManager {
         }
         for (String key : root.getKeys(false)) {
             ConfigurationSection s = root.getConfigurationSection(key);
-            if (!key.matches("[A-Za-z0-9_-]{1,32}")) {
-                plugin.getLogger().severe("Arena con nombre no válido en data/arenas.yml: '" + key
-                        + "'. Se ignora por seguridad; usa solo letras, números, _ y -.");
+            if (!com.sourcegames.core.SafetyRules.validArenaName(key) || s == null) {
+                healthy = false;
+                plugin.blockRecovery("data/arenas.yml contiene una arena con nombre o estructura inválidos: '" + key
+                        + "'. Se conserva el archivo y se bloquea su sobrescritura.");
                 continue;
             }
-            if (s != null) arenas.put(key, Arena.load(key, s));
+            try {
+                arenas.put(key, Arena.load(key, s));
+            } catch (RuntimeException ex) {
+                healthy = false;
+                plugin.blockRecovery("No se pudo leer la arena '" + key + "' en data/arenas.yml: " + ex.getMessage());
+            }
         }
     }
 
@@ -90,6 +96,10 @@ public final class ArenaManager {
             // Escritura segura: temporal -> verificar que se lee -> reemplazar el original
             File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
             yaml.save(tmp);
+            if (tmp.length() <= 0 || tmp.length() > MAX_ARENAS_FILE_BYTES) {
+                tmp.delete();
+                throw new IOException("arenas.yml supera el límite de 8 MiB");
+            }
             YamlConfiguration check = new YamlConfiguration();
             check.load(tmp);
             if (!arenas.isEmpty() && check.getConfigurationSection("arenas") == null) {
@@ -184,11 +194,15 @@ public final class ArenaManager {
                 org.bukkit.Material want = "spleef".equals(a.gameId())
                         ? org.bukkit.Material.matchMaterial(game.getString("block-material", "")) : null;
                 boolean floor = false;
-                for (org.bukkit.block.Block b : a.floorBlocks()) {
-                    org.bukkit.Material m = b.getType();
-                    if (m.isSolid() && (want == null || m == want)) {
-                        floor = true;
-                        break;
+                org.bukkit.World floorWorld = org.bukkit.Bukkit.getWorld(a.world());
+                int y = a.floorY();
+                for (int x = (int) Math.floor(a.bounds().getMinX()); x < a.bounds().getMaxX() && !floor; x++) {
+                    for (int z = (int) Math.floor(a.bounds().getMinZ()); z < a.bounds().getMaxZ(); z++) {
+                        org.bukkit.Material material = floorWorld.getBlockAt(x, y, z).getType();
+                        if (material.isSolid() && (want == null || material == want)) {
+                            floor = true;
+                            break;
+                        }
                     }
                 }
                 if (!floor) out.add("floor");
