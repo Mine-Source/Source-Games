@@ -36,9 +36,18 @@ public final class SafetyRules {
         if (dataFolder == null || configuredPath == null || configuredPath.isBlank()) {
             throw new IllegalArgumentException("La ruta de datos está vacía.");
         }
+        String portable = configuredPath.replace('\\\\', '/');
+        if (portable.matches("^[A-Za-z]:.*") || portable.startsWith("/")) {
+            throw new IllegalArgumentException("La ruta de datos debe ser relativa a la carpeta del plugin.");
+        }
+        for (String segment : portable.split("/")) {
+            if ("..".equals(segment)) {
+                throw new IllegalArgumentException("La ruta de datos no puede salir de la carpeta del plugin.");
+            }
+        }
         Path relative;
         try {
-            relative = Path.of(configuredPath);
+            relative = Path.of(portable);
         } catch (RuntimeException ex) {
             throw new IllegalArgumentException("La ruta de datos no es válida.", ex);
         }
