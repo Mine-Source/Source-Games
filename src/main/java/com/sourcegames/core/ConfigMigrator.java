@@ -69,6 +69,22 @@ public final class ConfigMigrator {
         YamlConfiguration previous = schemaFile.exists() ? YamlConfiguration.loadConfiguration(schemaFile) : null;
         YamlConfiguration user = YamlConfiguration.loadConfiguration(file);
 
+        // Poka-Yoke: al actualizar desde esquemas anteriores, desarmar los eventos automáticos
+        // y el control horario/climático. Se conserva el valor previo para que el administrador
+        // pueda revisarlo, pero no se inicia actividad ni se altera el mundo sin activación explícita.
+        if ("config.yml".equals(path) && user.getInt("config-version", 0) < 3) {
+            if (user.getBoolean("events.enabled", true)) {
+                user.set("_migration.events-enabled-before-1.4.4", true);
+                user.set("events.enabled", false);
+                changes.add("events.enabled desactivado por seguridad; valor anterior conservado en _migration");
+            }
+            if (user.getBoolean("world-control.enabled", true)) {
+                user.set("_migration.world-control-enabled-before-1.4.4", true);
+                user.set("world-control.enabled", false);
+                changes.add("world-control.enabled desactivado por seguridad; valor anterior conservado en _migration");
+            }
+        }
+
         // Un valor suelto donde ahora hay una sección (por ejemplo "bossbar: true" en versiones antiguas)
         for (String key : sections(defaults)) {
             Object current = user.get(key);
