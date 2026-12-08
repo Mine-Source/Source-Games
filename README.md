@@ -741,3 +741,6 @@ El control automático de hora y clima está desactivado por defecto. Actívalo 
 ### Integración segura con herramientas administrativas
 
 Mientras un jugador está inscrito o participa en un evento, SourceGames publica temporalmente el metadato Bukkit `sourcegames:active-session`. SourceAdmin lo utiliza como bloqueo opcional para evitar cambios de inventario/estado que el snapshot de la partida restauraría al terminar. No existe dependencia entre ambos plugins; el marcador se retira al salir o tras una restauración correcta.
+
+
+The automated ecosystem-safety tests verify the opt-in world-control default, stable session marker and absence of peer Source plugin dependencies.
