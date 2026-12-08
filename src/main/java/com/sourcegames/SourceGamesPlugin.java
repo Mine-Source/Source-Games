@@ -18,7 +18,7 @@ import com.sourcegames.core.PendingStore;
 import com.sourcegames.core.SoundService;
 import com.sourcegames.core.WorldControl;
 import com.sourcegames.games.GameRegistry;
-import com.sourcegames.integration.PapiExpansion;
+import com.sourcegames.integration.PapiHook;
 import com.sourcegames.listener.ArenaGuardListener;
 import com.sourcegames.listener.GameListener;
 import com.sourcegames.menu.MenuService;
