@@ -246,7 +246,10 @@ public final class EventManager {
                 // su inventario/estado en la sesión actual.
                 for (Map.Entry<UUID, PlayerSnapshot> entry : entries.entrySet()) {
                     Player player = Bukkit.getPlayer(entry.getKey());
-                    if (player != null) entry.getValue().restore(player);
+                    if (player != null) {
+                        entry.getValue().restore(player);
+                        GameSessionMarker.clear(plugin, player);
+                    }
                     plugin.pending().remove(entry.getKey());
                 }
                 resetIdle();
@@ -287,6 +290,7 @@ public final class EventManager {
             return;
         }
         signups.put(id, snap);
+        GameSessionMarker.mark(plugin, p);
         Location lobby = plugin.lobbyFor(arena);
         if (lobby != null) p.teleport(lobby);
         plugin.messages().send(p, "signup.joined", "game", plainGameName(),
@@ -299,6 +303,7 @@ public final class EventManager {
         PlayerSnapshot snap = signups.remove(p.getUniqueId());
         if (snap != null) {
             snap.restore(p);
+            GameSessionMarker.clear(plugin, p);
             plugin.pending().remove(p.getUniqueId());
             plugin.messages().send(p, "signup.left");
             refreshBar();
@@ -328,6 +333,7 @@ public final class EventManager {
     public void onQuit(Player p) {
         // La inscripción se conserva en pending.yml: al volver se restaura su estado original.
         signups.remove(p.getUniqueId());
+        GameSessionMarker.clear(plugin, p);
         GameSession s = sessionOf(p);
         if (s != null) s.eliminate(p);
     }
@@ -335,6 +341,7 @@ public final class EventManager {
     public void onJoin(Player p) {
         GameSession s = session;
         if (s != null && s.isParticipant(p.getUniqueId())) {
+            GameSessionMarker.mark(plugin, p);
             p.setGameMode(GameMode.SPECTATOR);
             Location back = plugin.lobbyFor(s.arena());
             p.teleport(back != null ? back : s.arena().spawn(0));
@@ -343,9 +350,11 @@ public final class EventManager {
         }
         PlayerSnapshot snap = plugin.pending().get(p.getUniqueId());
         if (snap != null) {
+            GameSessionMarker.mark(plugin, p);
             if (plugin.getConfig().getBoolean("session-recovery", true)) {
                 try {
                     snap.restore(p);
+                    GameSessionMarker.clear(plugin, p);
                 } catch (RuntimeException ex) {
                     plugin.blockRecovery("no se pudo restaurar al jugador " + p.getUniqueId() + ": " + ex.getMessage());
                     plugin.getLogger().severe("El snapshot de " + p.getUniqueId() + " se conserva para reintentar.");
@@ -432,7 +441,10 @@ public final class EventManager {
     private void releaseSignups() {
         for (Map.Entry<UUID, PlayerSnapshot> e : signups.entrySet()) {
             Player p = Bukkit.getPlayer(e.getKey());
-            if (p != null) e.getValue().restore(p);
+            if (p != null) {
+                e.getValue().restore(p);
+                GameSessionMarker.clear(plugin, p);
+            }
             plugin.pending().remove(e.getKey());
         }
         signups.clear();
