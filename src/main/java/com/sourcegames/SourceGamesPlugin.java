@@ -55,6 +55,7 @@ public final class SourceGamesPlugin extends JavaPlugin {
     private EventManager events;
     private WorldControl worldControl;
     private HologramService holograms;
+    private boolean papiRegistered;
 
     @Override
     public void onEnable() {
@@ -86,7 +87,7 @@ public final class SourceGamesPlugin extends JavaPlugin {
         getCommand("games").setTabCompleter(command);
 
         if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-            new PapiExpansion(this).register();
+            papiRegistered = PapiHook.register(this);
         }
 
         for (Arena a : arenas.all()) {
@@ -129,6 +130,10 @@ public final class SourceGamesPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         shuttingDown = true;
+        if (papiRegistered) {
+            PapiHook.unregister();
+            papiRegistered = false;
+        }
         if (events != null) events.shutdown();
         if (holograms != null) holograms.stop();
         if (worldControl != null) worldControl.stop();

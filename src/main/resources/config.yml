@@ -55,7 +55,8 @@ lobby:
 
 # Hora y clima de los mundos de juego.
 world-control:
-  enabled: true
+  # Opt-in: no cambia la hora ni el clima de mundos compartidos con supervivencia u otros gestores.
+  enabled: false
   # 0 amanecer, 6000 mediodía, 12000 atardecer, 18000 medianoche.
   time: 6000
   lock-time: true

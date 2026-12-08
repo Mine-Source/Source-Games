@@ -729,3 +729,10 @@ Si tienes PlaceholderAPI, usa `%sourcegames_<dato>%`:
 | `rank` | Posición en el ranking (`-` si no tiene) |
 
 Cuando no hay dato, el placeholder muestra `-`.
+
+
+### Integraciones opcionales y control de mundos
+
+SourceGames no requiere SourceEconomy ni ningún plugin Source. Las recompensas monetarias usan el servicio público Vault si está disponible; el proveedor se vuelve a resolver en cada entrega para admitir registros tardíos y recargas. Sin Vault, las recompensas monetarias se omiten de forma segura y las recompensas de puntos/objetos/comandos siguen su configuración.
+
+El control automático de hora y clima está desactivado por defecto. Actívalo únicamente en mundos dedicados a arenas; así no sobrescribe el ciclo día/noche ni la meteorología de mundos compartidos o administrados por otros plugins.

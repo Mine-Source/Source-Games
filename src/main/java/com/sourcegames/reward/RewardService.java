@@ -39,6 +39,7 @@ public final class RewardService {
     private final YamlConfiguration pending;
     private boolean pendingHealthy = true;
     private Object economy;
+    private Class<?> economyClass;
     private Method depositMethod;
     private boolean economyWarningLogged;
 
@@ -62,17 +63,48 @@ public final class RewardService {
         hookVault();
     }
 
-    private void hookVault() {
-        if (!Bukkit.getPluginManager().isPluginEnabled("Vault")) return;
-        try {
-            Class<?> type = Class.forName("net.milkbowl.vault.economy.Economy");
-            RegisteredServiceProvider<?> rsp = Bukkit.getServicesManager().getRegistration(type);
-            if (rsp == null) return;
-            economy = rsp.getProvider();
-            depositMethod = type.getMethod("depositPlayer", OfflinePlayer.class, double.class);
-        } catch (ReflectiveOperationException ex) {
-            plugin.getLogger().warning("Vault detectado, pero no se pudo usar la economía: " + ex.getMessage());
+    /** Re-resolves Vault's live service on each reward; providers can register, reload or be replaced later. */
+    private boolean hookVault() {
+        if (!Bukkit.getPluginManager().isPluginEnabled("Vault")) {
+            clearEconomyProvider();
+            return false;
         }
+        try {
+            var vaultPlugin = Bukkit.getPluginManager().getPlugin("Vault");
+            if (vaultPlugin == null) {
+                clearEconomyProvider();
+                return false;
+            }
+            ClassLoader loader = vaultPlugin.getClass().getClassLoader();
+            if (economyClass == null || economyClass.getClassLoader() != loader) {
+                economyClass = Class.forName("net.milkbowl.vault.economy.Economy", true, loader);
+            }
+            RegisteredServiceProvider<?> rsp = Bukkit.getServicesManager().getRegistration(economyClass);
+            Object registered = rsp == null ? null : rsp.getProvider();
+            if (registered == null) {
+                clearEconomyProvider();
+                return false;
+            }
+            if (economy != registered) {
+                Method nextDeposit = economyClass.getMethod("depositPlayer", OfflinePlayer.class, double.class);
+                economy = registered;
+                depositMethod = nextDeposit;
+            }
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+            clearEconomyProvider();
+            if (!economyWarningLogged) {
+                plugin.getLogger().warning("Vault detectado, pero su proveedor no es compatible; las recompensas monetarias quedan desactivadas: "
+                        + ex.getClass().getSimpleName());
+                economyWarningLogged = true;
+            }
+            return false;
+        }
+    }
+
+    private void clearEconomyProvider() {
+        economy = null;
+        depositMethod = null;
     }
 
     /**
@@ -176,7 +208,7 @@ public final class RewardService {
 
     private boolean pay(UUID id, double amount) {
         if (!Double.isFinite(amount) || amount <= 0) return false;
-        if (economy == null || depositMethod == null) {
+        if (!hookVault() || economy == null || depositMethod == null) {
             if (!economyWarningLogged) {
                 plugin.getLogger().warning("Hay recompensas de dinero configuradas, pero Vault/Economy no está disponible. "
                         + "El dinero no se contabilizará; usa comandos de recompensa si no quieres Vault.");
@@ -191,8 +223,9 @@ public final class RewardService {
             boolean ok = Boolean.TRUE.equals(success.invoke(response));
             if (!ok) plugin.getLogger().warning("Vault rechazó un depósito de recompensa para " + id + ".");
             return ok;
-        } catch (ReflectiveOperationException ex) {
-            plugin.getLogger().warning("No se pudo depositar dinero: " + ex.getMessage());
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+            clearEconomyProvider();
+            plugin.getLogger().warning("No se pudo depositar dinero: " + ex.getClass().getSimpleName());
             return false;
         }
     }
