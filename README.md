@@ -747,3 +747,6 @@ The automated ecosystem-safety tests verify the opt-in world-control default, st
 
 
 Para el ecosistema Mine Source, Source-Economy puede ser el proveedor de Vault para las recompensas monetarias. SourceGames no lo requiere: si no hay proveedor activo, solo se omiten las recompensas de dinero. SourceWarp respeta los límites de arena y revierte cualquier cargo cuando el evento de teletransporte es cancelado.
+
+
+El marcador de sesión se retira después de una restauración correcta. Si la restauración falla, el respaldo queda pendiente y la arena se bloquea para evitar que otra partida sobrescriba el estado que falta recuperar.
