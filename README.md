@@ -744,3 +744,6 @@ Mientras un jugador está inscrito o participa en un evento, SourceGames publica
 
 
 The automated ecosystem-safety tests verify the opt-in world-control default, stable session marker and absence of peer Source plugin dependencies.
+
+
+Para el ecosistema Mine Source, Source-Economy puede ser el proveedor de Vault para las recompensas monetarias. SourceGames no lo requiere: si no hay proveedor activo, solo se omiten las recompensas de dinero. SourceWarp respeta los límites de arena y revierte cualquier cargo cuando el evento de teletransporte es cancelado.
