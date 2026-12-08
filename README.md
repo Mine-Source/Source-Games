@@ -736,3 +736,8 @@ Cuando no hay dato, el placeholder muestra `-`.
 SourceGames no requiere SourceEconomy ni ningún plugin Source. Las recompensas monetarias usan el servicio público Vault si está disponible; el proveedor se vuelve a resolver en cada entrega para admitir registros tardíos y recargas. Sin Vault, las recompensas monetarias se omiten de forma segura y las recompensas de puntos/objetos/comandos siguen su configuración.
 
 El control automático de hora y clima está desactivado por defecto. Actívalo únicamente en mundos dedicados a arenas; así no sobrescribe el ciclo día/noche ni la meteorología de mundos compartidos o administrados por otros plugins.
+
+
+### Integración segura con herramientas administrativas
+
+Mientras un jugador está inscrito o participa en un evento, SourceGames publica temporalmente el metadato Bukkit `sourcegames:active-session`. SourceAdmin lo utiliza como bloqueo opcional para evitar cambios de inventario/estado que el snapshot de la partida restauraría al terminar. No existe dependencia entre ambos plugins; el marcador se retira al salir o tras una restauración correcta.
