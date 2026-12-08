@@ -159,6 +159,7 @@ public final class GameSession {
                 if (player == null) continue;
                 try {
                     entry.getValue().restore(player);
+                    GameSessionMarker.clear(plugin, player);
                     plugin.pending().remove(entry.getKey());
                 } catch (Throwable restoreError) {
                     plugin.getLogger().severe("No se pudo restaurar al jugador " + entry.getKey()
@@ -220,6 +221,7 @@ public final class GameSession {
             PlayerSnapshot snap = entry.getValue();
             snap.restore(p);
             afterMatch(p, snap);
+            GameSessionMarker.clear(plugin, p);
             plugin.pending().remove(entry.getKey());
         }
         snapshots.clear();
