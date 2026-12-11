@@ -87,6 +87,7 @@ help:
   - "<gradient:#ff8a00:#ffd000><bold>Comandos de SourceGames</bold></gradient>"
   - "<yellow>/games</yellow> <gray>- menú principal"
   - "<yellow>/games join</yellow> <gray>- inscribirse en el evento"
+  - "<yellow>/games play <minijuego></yellow> <gray>- elegir modalidad e iniciar inscripciones"
   - "<yellow>/games leave</yellow> <gray>- salir de la inscripción"
   - "<yellow>/games lobby</yellow> <gray>- ir al lobby general"
   - "<yellow>/games profile</yellow> <gray>- tus estadísticas"
