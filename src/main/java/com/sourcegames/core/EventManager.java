@@ -135,11 +135,11 @@ public final class EventManager {
      * Solo selecciona arenas listas y respeta el estado global de eventos.
      */
     public boolean startForGame(String gameId) {
-        if (gameId == null || phase != Phase.IDLE) return false;
+        if (gameId == null) return false;
         String normalized = gameId.toLowerCase(Locale.ROOT);
-        if (!plugin.games().isEnabled(normalized)) return false;
-        List<Arena> options = usable(normalized);
-        if (!canStartForGame(true, phase, !options.isEmpty())) return false;
+        boolean enabled = plugin.games().isEnabled(normalized);
+        List<Arena> options = enabled ? usable(normalized) : List.of();
+        if (!canStartForGame(enabled, phase, !options.isEmpty())) return false;
         return beginSignup(options.get(random.nextInt(options.size())));
     }
 
