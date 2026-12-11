@@ -139,8 +139,12 @@ public final class EventManager {
         String normalized = gameId.toLowerCase(Locale.ROOT);
         if (!plugin.games().isEnabled(normalized)) return false;
         List<Arena> options = usable(normalized);
-        if (options.isEmpty()) return false;
+        if (!canStartForGame(true, phase, !options.isEmpty())) return false;
         return beginSignup(options.get(random.nextInt(options.size())));
+    }
+
+    static boolean canStartForGame(boolean enabled, Phase currentPhase, boolean hasReadyArena) {
+        return enabled && currentPhase == Phase.IDLE && hasReadyArena;
     }
 
     /** Capacidad real: la de la arena, limitada por events.max-players. */
