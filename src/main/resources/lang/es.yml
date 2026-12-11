@@ -104,6 +104,9 @@ cmd:
   game-required: "<prefix><red>Indica el minijuego: /games admin arena create <nombre> <juego>."
   top-usage: "<gray>Uso: <yellow>/games top <wins|score|points|played> [minijuego]"
   top-empty: "<gray>Todavía no hay datos para ese ranking."
+  play-usage: "<prefix><red>Uso: /games play <minijuego>"
+  game-unavailable: "<prefix><red>No hay una arena lista para ese minijuego o ya hay un evento activo."
+  no-games-available: "<prefix><red>No hay minijuegos activados."
   unknown-game: "<prefix><red>Minijuego desconocido."
   admin-usage: "<gray>Uso: <yellow>/games admin <start|cancel|toggle|arena|reload></yellow>"
   arena-usage: "<gray>Uso: <yellow>/games admin arena <create|delete|list|setgame|setlobby|setexit|addspawn|clearspawns|addcheckpoint|pos1|pos2|setbounds|enable|disable> [arena] [valor]"
@@ -313,8 +316,15 @@ verify:
     exit: "la meta"
 
 gui:
+  catalog:
+    title: "<gradient:#ff8a00:#ffd000><bold>Elegir minijuego</bold></gradient>"
+    game:
+      lore: ["<gray>Click para abrir inscripciones", "<dark_gray>La arena se selecciona automáticamente"]
   main:
     title: "<gradient:#ff8a00:#ffd000><bold>SourceGames</bold></gradient>"
+    catalog:
+      name: "<light_purple><bold>Elegir minijuego</bold></light_purple>"
+      lore: ["<gray>Selecciona la modalidad del próximo evento"]
     event:
       name: "<aqua><bold>Evento</bold></aqua>"
       lore: ["<gray>Minijuego: <white><game>", "<gray>Fase: <white><phase>", "<gray>Jugadores: <white><count>/<max>", "<gray>Tiempo: <white><seconds>s"]
