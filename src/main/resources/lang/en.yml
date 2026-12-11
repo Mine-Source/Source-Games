@@ -84,6 +84,7 @@ help:
   - "<gradient:#ff8a00:#ffd000><bold>SourceGames commands</bold></gradient>"
   - "<yellow>/games</yellow> <gray>- main menu"
   - "<yellow>/games join</yellow> <gray>- join the event"
+  - "<yellow>/games play <game></yellow> <gray>- choose a mode and open sign-ups"
   - "<yellow>/games leave</yellow> <gray>- leave the sign-up"
   - "<yellow>/games lobby</yellow> <gray>- go to the general lobby"
   - "<yellow>/games profile</yellow> <gray>- your statistics"
