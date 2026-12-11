@@ -39,6 +39,8 @@ La compilación, los cinco tests unitarios y las comprobaciones del JAR pasaron 
 
 ### Funciones
 - [ ] Abrir `/games` y navegar todas las opciones del menú.
+- [ ] Abrir el catálogo de modalidades, probar `/games play <minijuego>` y confirmar que solo se inicia si hay una arena lista y no existe otro evento.
+- [ ] Verificar permisos de `/games play` y que los modos desactivados o sin arena no puedan iniciar inscripciones.
 - [ ] Verificar que un jugador normal no puede abrir Administración ni ejecutar comandos administrativos.
 - [ ] Crear y verificar una arena por cada modalidad que se vaya a habilitar.
 - [ ] Probar inscripción, salida, cuenta regresiva, cancelación, inicio manual y evento automático.
