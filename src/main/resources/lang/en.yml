@@ -307,8 +307,15 @@ verify:
     exit: "the finish"
 
 gui:
+  catalog:
+    title: "<gradient:#ff8a00:#ffd000><bold>Choose a game</bold></gradient>"
+    game:
+      lore: ["<gray>Click to open sign-ups", "<dark_gray>The arena is selected automatically"]
   main:
     title: "<gradient:#ff8a00:#ffd000><bold>SourceGames</bold></gradient>"
+    catalog:
+      name: "<light_purple><bold>Choose a game</bold></light_purple>"
+      lore: ["<gray>Select the game mode for the next event"]
     event:
       name: "<aqua><bold>Event</bold></aqua>"
       lore: ["<gray>Game: <white><game>", "<gray>Phase: <white><phase>", "<gray>Players: <white><count>/<max>", "<gray>Time: <white><seconds>s"]
