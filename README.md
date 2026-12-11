@@ -73,6 +73,8 @@ Haz estos pasos en orden la primera vez. Cada uno evita un error común. SourceG
 |---|---|
 | `/games` | Abre el menú de minijuegos y eventos |
 | `/games join` | Se inscribe en el evento actual |
+| `/games play <minijuego>` | Abre inscripciones para una modalidad concreta, eligiendo una arena lista |
+| `/games` → **Elegir minijuego** | Abre el catálogo visual de modalidades disponibles |
 | `/games leave` | Sale del evento |
 | `/games lobby` | Te envía al lobby general (si no estás en partida) |
 | `/games profile` | Tu perfil: victorias, partidas, puntos, racha |
@@ -484,7 +486,7 @@ Con `events.enabled: true`, el plugin inicia eventos cada cierto tiempo: un inte
 
 Fases de un evento:
 
-1. **Inscripción:** `signup-seconds` (por defecto 45 s). Los jugadores usan `/games join` o el menú.
+1. **Inscripción:** `signup-seconds` (por defecto 45 s). Los jugadores usan `/games join`, `/games play <minijuego>` o el menú. La selección por modalidad solo inicia un evento público cuando hay una arena válida y el ciclo está libre.
 2. **Cuenta regresiva:** `countdown-seconds` (por defecto 5 s).
 3. **Partida:** el minijuego elegido al azar entre los habilitados y con arenas listas.
 4. **Fin:** premios, mensajes, estadísticas y regreso según la sección 11.
