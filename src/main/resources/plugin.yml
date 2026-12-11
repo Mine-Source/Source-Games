@@ -9,7 +9,7 @@ softdepend: [Vault, PlaceholderAPI]
 commands:
   games:
     description: Menú y comandos de SourceGames.
-    usage: /games [join|leave|profile|top|admin]
+    usage: /games [join|leave|lobby|profile|top|play|admin]
     aliases: [sg, sourcegames]
 permissions:
   sourcegames.use:
