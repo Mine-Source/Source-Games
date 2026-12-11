@@ -130,6 +130,17 @@ public final class EventManager {
         return out;
     }
 
+    /**
+     * Abre un evento público para una modalidad elegida desde el catálogo.
+     * Solo selecciona arenas listas y respeta el estado global de eventos.
+     */
+    public boolean startForGame(String gameId) {
+        if (gameId == null || !plugin.games().isEnabled(gameId) || phase != Phase.IDLE) return false;
+        List<Arena> options = usable(gameId.toLowerCase(Locale.ROOT));
+        if (options.isEmpty()) return false;
+        return beginSignup(options.get(random.nextInt(options.size())));
+    }
+
     /** Capacidad real: la de la arena, limitada por events.max-players. */
     private int capacity() {
         return Math.min(arena.maxPlayers(), SafetyRules.boundedInt(
