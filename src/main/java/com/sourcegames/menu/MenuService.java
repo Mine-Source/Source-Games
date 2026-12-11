@@ -74,8 +74,32 @@ public final class MenuService implements Listener {
         p.openInventory(holder.getInventory());
     }
 
+    /** Catálogo público: permite elegir una modalidad para abrir inscripciones en una arena lista. */
+    public void openGameCatalog(Player p) {
+        List<String> ids = plugin.games().enabledIds();
+        if (ids.isEmpty()) {
+            plugin.messages().send(p, "cmd.no-games-available");
+            return;
+        }
+        int rows = Math.max(3, Math.min(6, (ids.size() + 8) / 9));
+        MenuHolder holder = newMenu(plugin.messages().raw("gui.catalog.title"), rows);
+        List<String> lore = plugin.messages().list("gui.catalog.game.lore");
+        for (int i = 0; i < ids.size() && i < holder.getInventory().getSize(); i++) {
+            String id = ids.get(i);
+            String name = plugin.games().config(id).getString("name", id);
+            ItemStack item = icon("catalog." + id, Material.NETHER_STAR);
+            holder.getInventory().setItem(i, decorate(item, name, lore, "game", plugin.games().plainName(id)));
+            holder.on(i, pl -> {
+                pl.closeInventory();
+                pl.performCommand("games play " + id);
+            });
+        }
+        p.openInventory(holder.getInventory());
+    }
+
     private Consumer<Player> mainAction(String id) {
         return switch (id) {
+            case "catalog" -> this::openGameCatalog;
             case "join" -> pl -> plugin.events().join(pl);
             case "leave" -> pl -> plugin.events().leave(pl);
             case "lobby" -> pl -> {
