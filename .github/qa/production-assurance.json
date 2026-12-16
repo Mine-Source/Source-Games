@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "pluginName": "SourceGames",
+  "descriptor": "src/main/resources/plugin.yml",
+  "artifactGlob": "target/SourceGames-*.jar",
+  "dataDirectory": "SourceGames",
+  "yamlRoots": [
+    "src/main/resources"
+  ],
+  "commandCoverage": {
+    "enumerateAll": true
+  },
+  "permissionCoverage": {
+    "auditAllDeclared": true
+  },
+  "runtime": {
+    "paperVersion": "1.21.11",
+    "bots": 10,
+    "durationSeconds": 60,
+    "maxRssMb": 3072
+  },
+  "guiRoots": [
+    {
+      "id": "games-admin",
+      "command": "/games admin"
+    }
+  ],
+  "featureProbes": [
+    {
+      "id": "games-admin",
+      "command": "/games admin",
+      "actor": "admin",
+      "kind": "gui"
+    },
+    {
+      "id": "games-player",
+      "command": "/games",
+      "actor": "guest",
+      "kind": "dispatch"
+    }
+  ],
+  "features": [
+    {
+      "id": "arena-management",
+      "probes": [
+        "games-admin"
+      ]
+    },
+    {
+      "id": "minigames-and-events",
+      "probes": [
+        "games-admin"
+      ]
+    },
+    {
+      "id": "player-join-leave-and-profiles",
+      "probes": [
+        "games-player"
+      ]
+    },
+    {
+      "id": "rewards-and-lifecycle",
+      "probes": [
+        "games-admin"
+      ]
+    }
+  ]
+}
