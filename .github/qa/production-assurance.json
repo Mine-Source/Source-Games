@@ -71,5 +71,55 @@
     "maxMenus": 20,
     "maxButtons": 100
   },
-  "runnerContract": 2
+  "runnerContract": 2,
+  "scenarios": [
+    {
+      "id": "arena-admin-create-list-duplicate-delete",
+      "stateChanges": true,
+      "steps": [
+        {
+          "id": "create-disposable-arena",
+          "actor": "admin",
+          "command": "/games admin arena create source_qa_arena parkour",
+          "waitMs": 500,
+          "expectedMessagePattern": "source_qa_arena|arena"
+        },
+        {
+          "id": "arena-appears-in-list",
+          "actor": "admin",
+          "command": "/games admin arena list",
+          "waitMs": 500,
+          "expectedMessagePattern": "source_qa_arena"
+        },
+        {
+          "id": "duplicate-arena-is-rejected",
+          "actor": "admin",
+          "command": "/games admin arena create source_qa_arena parkour",
+          "waitMs": 500,
+          "expectedMessagePattern": "existe|already exists|source_qa_arena"
+        },
+        {
+          "id": "delete-disposable-arena",
+          "actor": "admin",
+          "command": "/games admin arena delete source_qa_arena",
+          "waitMs": 500,
+          "expectedMessagePattern": "eliminada|deleted|source_qa_arena"
+        },
+        {
+          "id": "deleted-arena-no-longer-listed",
+          "actor": "admin",
+          "command": "/games admin arena list",
+          "waitMs": 500,
+          "mustNotMatch": "source_qa_arena"
+        }
+      ],
+      "cleanupSteps": [
+        {
+          "actor": "admin",
+          "command": "/games admin arena delete source_qa_arena",
+          "waitMs": 300
+        }
+      ]
+    }
+  ]
 }
