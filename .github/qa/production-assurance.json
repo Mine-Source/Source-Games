@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "pluginName": "SourceGames",
+  "descriptor": "src/main/resources/plugin.yml",
+  "artifactGlob": "target/SourceGames-*.jar",
+  "dataDirectory": "SourceGames",
+  "yamlRoots": [
+    "src/main/resources"
+  ],
+  "commandCoverage": {
+    "enumerateAll": true
+  },
+  "permissionCoverage": {
+    "auditAllDeclared": true,
+    "requireDescriptions": false
+  },
+  "runtime": {
+    "paperVersion": "1.21.11",
+    "bots": 10,
+    "durationSeconds": 60,
+    "maxRssMb": 3072
+  },
+  "guiRoots": [
+    {
+      "id": "games-admin",
+      "command": "/games admin"
+    }
+  ],
+  "featureProbes": [
+    {
+      "id": "games-admin",
+      "command": "/games admin",
+      "actor": "admin",
+      "kind": "gui"
+    },
+    {
+      "id": "games-player",
+      "command": "/games",
+      "actor": "guest",
+      "kind": "dispatch"
+    }
+  ],
+  "features": [
+    {
+      "id": "arena-management",
+      "probes": [
+        "games-admin"
+      ]
+    },
+    {
+      "id": "minigames-and-events",
+      "probes": [
+        "games-admin"
+      ]
+    },
+    {
+      "id": "player-join-leave-and-profiles",
+      "probes": [
+        "games-player"
+      ]
+    },
+    {
+      "id": "rewards-and-lifecycle",
+      "probes": [
+        "games-admin"
+      ]
+    }
+  ],
+  "guiCoverage": {
+    "maxDepth": 3,
+    "maxMenus": 60,
+    "maxButtons": 600
+  },
+  "runnerContract": 2,
+  "scenarios": [
+    {
+      "id": "arena-admin-create-list-duplicate-delete",
+      "stateChanges": true,
+      "steps": [
+        {
+          "id": "create-disposable-arena",
+          "actor": "admin",
+          "command": "/games admin arena create source_qa_arena parkour",
+          "waitMs": 500,
+          "expectedMessagePattern": "source_qa_arena|arena"
+        },
+        {
+          "id": "arena-appears-in-list",
+          "actor": "admin",
+          "command": "/games admin arena list",
+          "waitMs": 500,
+          "expectedMessagePattern": "source_qa_arena"
+        },
+        {
+          "id": "duplicate-arena-is-rejected",
+          "actor": "admin",
+          "command": "/games admin arena create source_qa_arena parkour",
+          "waitMs": 500,
+          "expectedMessagePattern": "existe|already exists|source_qa_arena"
+        },
+        {
+          "id": "delete-disposable-arena",
+          "actor": "admin",
+          "command": "/games admin arena delete source_qa_arena",
+          "waitMs": 500,
+          "expectedMessagePattern": "eliminada|deleted|source_qa_arena"
+        },
+        {
+          "id": "deleted-arena-no-longer-listed",
+          "actor": "admin",
+          "command": "/games admin arena list",
+          "waitMs": 500,
+          "mustNotMatch": "source_qa_arena"
+        }
+      ],
+      "cleanupSteps": [
+        {
+          "actor": "admin",
+          "command": "/games admin arena delete source_qa_arena",
+          "waitMs": 300
+        }
+      ]
+    }
+  ],
+  "assuranceRevision": "shared-runner-bde6739"
+}
